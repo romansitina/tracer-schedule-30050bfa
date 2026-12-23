@@ -43,14 +43,18 @@ ul,ol { padding-left:22px }
   th,td { padding:7px 4px }
   h2 { font-size:21px }
 }
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h2,h3,p):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
 </style></head>
-<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa C</a><a href="./#review">Posudek C</a></span></nav>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa C</a><a href="./#review">Posudek C</a></span></nav>
 <main><p class="label" lang="cs">Odpověď C · medium</p>
 <h1>Code review · dbader/schedule</h1>
 <p>I found <strong>six reproducible bugs</strong> in <code>dbader/schedule</code>, even though all 81 existing tests pass.</p>
 <p>I reviewed commit <code>82a43db</code> and left the checkout unchanged.</p>
 <h2>High severity</h2>
-<h3>1. A zero interval freezes the scheduler</h3>
+<h3 id="finding-1">1. A zero interval freezes the scheduler</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Source — lines 729–734</a></p>
 <pre><code class="language-python">schedule.every(0).seconds.do(print)
 </code></pre>
@@ -59,7 +63,7 @@ ul,ol { padding-left:22px }
     next_run += period
 </code></pre>
 <p>When <code>period</code> is zero, <code>next_run</code> never advances. I confirmed the hang with a timed interruption.</p>
-<h3>2. A daily job can execute repeatedly during daylight saving time</h3>
+<h3 id="finding-2">2. A daily job can execute repeatedly during daylight saving time</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L740-L748">Source — lines 740–748</a></p>
 <pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(job)
 </code></pre>
@@ -92,7 +96,7 @@ ul,ol { padding-left:22px }
 <p>The scheduler discards timezone information when storing the next execution time. It consequently cannot distinguish the two occurrences of 02:30.</p>
 <p>A daily job can execute on every polling cycle during part of the repeated hour.</p>
 <h2>Medium severity</h2>
-<h3>3. Jobs run an hour early after daylight saving starts</h3>
+<h3 id="finding-3">3. Jobs run an hour early after daylight saving starts</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L726-L738">Source — lines 726–738</a></p>
 <pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
 </code></pre>
@@ -119,7 +123,7 @@ ul,ol { padding-left:22px }
 </div>
 <p>This directly contradicts the <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/timezones.rst#L43-L45">documented behavior</a>.</p>
 <p>The existing test misses this because it advances to the following day before calling <code>job.run()</code>.</p>
-<h3>4. A canceled job can still execute</h3>
+<h3 id="finding-4">4. A canceled job can still execute</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L101">Source — lines 99–101</a></p>
 <pre><code class="language-python">import schedule
 import time
@@ -137,7 +141,7 @@ schedule.run_pending()
 </code></pre>
 <p>The second job executes despite being successfully removed by the first job.</p>
 <p><code>run_pending()</code> sorts the runnable jobs into a separate list before executing them. Subsequent cancellations do not update that list.</p>
-<h3>5. Jobs with impossible deadlines remain scheduled</h3>
+<h3 id="finding-5">5. Jobs with impossible deadlines remain scheduled</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L657-L663">Source — lines 657–663</a></p>
 <p>Imagine registering this job at 10:00.</p>
 <pre><code class="language-python">schedule.every().day.until(&quot;11:00&quot;).do(job)
@@ -145,7 +149,7 @@ schedule.run_pending()
 <p>Its deadline is today at 11:00, but its first execution is tomorrow at 10:00.</p>
 <p>The scheduler still registers it and reports <code>86400</code> idle seconds. The job remains queued until its scheduled execution, despite the documented cancellation rule.</p>
 <h2>Low severity</h2>
-<h3>6. <code>run_all()</code> sleeps unnecessarily after the last job</h3>
+<h3 id="finding-6">6. <code>run_all()</code> sleeps unnecessarily after the last job</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">Source — lines 118–120</a></p>
 <pre><code class="language-python">schedule.every().day.do(job)
 schedule.run_all(delay_seconds=10)

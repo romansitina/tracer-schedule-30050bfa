@@ -43,8 +43,12 @@ ul,ol { padding-left:22px }
   th,td { padding:7px 4px }
   h2 { font-size:21px }
 }
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h2,h3,p):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
 </style></head>
-<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa A</a><a href="./#review">Posudek A</a></span></nav>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa A</a><a href="./#review">Posudek A</a></span></nav>
 <main><p class="label" lang="cs">Odpověď A · medium</p>
 <h1>Code review — dbader/schedule</h1>
 <p>Reviewed commit <code>82a43db</code>. <strong>Found six reproducible functional bugs.</strong> All 81 existing tests passed.</p>
@@ -88,19 +92,19 @@ ul,ol { padding-left:22px }
 </tr>
 </tbody></table>
 </div>
-<h3>1. Zero interval hangs the application</h3>
+<h3 id="finding-1">1. Zero interval hangs the application</h3>
 <pre><code class="language-python">schedule.every(0).seconds.do(print)
 </code></pre>
 <p>Registration never returns. <code>_schedule_next_run()</code> repeatedly adds a zero-duration period while waiting for <code>next_run</code> to exceed the current time. Negative intervals also move in the wrong direction.</p>
 <p><strong>Recommendation:</strong> Reject nonpositive intervals before calculating the next execution.</p>
-<h3>2. Daylight-saving fallback causes repeated execution</h3>
+<h3 id="finding-2">2. Daylight-saving fallback causes repeated execution</h3>
 <p>On a machine using Berlin local time, schedule this job before the October 29, 2023 clock change.</p>
 <pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(job)
 </code></pre>
 <p>At the first occurrence of 02:30 Berlin time, the actual UTC time is 00:30. The job executes an hour early. Calling <code>run_pending()</code> again immediately executes it again.</p>
 <p>Converting the next execution to a naive local datetime loses the distinction between the two occurrences of 02:30.</p>
 <p><strong>Recommendation:</strong> Preserve an unambiguous execution timestamp internally for timezone-aware jobs.</p>
-<h3>3. Cancelled jobs still execute during dispatch</h3>
+<h3 id="finding-3">3. Cancelled jobs still execute during dispatch</h3>
 <pre><code class="language-python">import schedule
 
 s = schedule.Scheduler()
@@ -116,7 +120,7 @@ s.run_all()
 <p>Despite cancellation, this prints <code>Unexpected execution</code>. The same problem occurs with <code>run_pending()</code> when both jobs are due.</p>
 <p>Both methods snapshot their execution lists before invoking callbacks. Subsequent cancellations leave those snapshots unchanged.</p>
 <p><strong>Recommendation:</strong> Check that each job remains registered before executing it.</p>
-<h3>4. Spring DST adjustment persists into the following day</h3>
+<h3 id="finding-4">4. Spring DST adjustment persists into the following day</h3>
 <pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
 </code></pre>
 <p>Using the repository&#39;s mocked clock, I reproduced the following behavior.</p>
@@ -143,14 +147,14 @@ s.run_all()
 <p>The DST correction alters the time used to calculate the next recurrence.</p>
 <p>The <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/test_schedule.py#L647-L665">existing regression test</a> misses this because it invokes <code>job.run()</code> the following day instead of at the shifted execution time.</p>
 <p><strong>Recommendation:</strong> Recalculate the next day&#39;s execution from the originally requested wall-clock time.</p>
-<h3>5. Jobs with unreachable deadlines remain scheduled</h3>
+<h3 id="finding-5">5. Jobs with unreachable deadlines remain scheduled</h3>
 <p>At 12:00, register this job.</p>
 <pre><code class="language-python">schedule.every().week.until(&quot;12:01&quot;).do(job)
 </code></pre>
 <p>After calling <code>run_pending()</code> at 12:02, the expired job remains registered and <code>next_run()</code> reports an execution one week away.</p>
 <p>The initial scheduling path skips the deadline check performed during subsequent executions. This contradicts the cancellation behavior documented in <code>until()</code>.</p>
 <p><strong>Recommendation:</strong> Check the initial execution against the deadline before registering the job.</p>
-<h3>6. <code>run_all()</code> adds an unnecessary final delay</h3>
+<h3 id="finding-6">6. <code>run_all()</code> adds an unnecessary final delay</h3>
 <pre><code class="language-python">schedule.every().hour.do(job)
 schedule.run_all(delay_seconds=10)
 </code></pre>

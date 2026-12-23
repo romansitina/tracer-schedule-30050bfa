@@ -43,8 +43,12 @@ ul,ol { padding-left:22px }
   th,td { padding:7px 4px }
   h2 { font-size:21px }
 }
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h2,h3,p):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
 </style></head>
-<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa B</a><a href="./#review">Posudek B</a></span></nav>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa B</a><a href="./#review">Posudek B</a></span></nav>
 <main><p class="label" lang="cs">Odpověď B · low</p>
 <h1>Code review — dbader/schedule</h1>
 <p>Reviewed commit <code>82a43db1b938d8fdf60103bd41f329e06c8d3651</code>.</p>
@@ -108,7 +112,7 @@ ul,ol { padding-left:22px }
 </div>
 <p>All examples below were verified against the checkout. Run each independently with the repository root on <code>PYTHONPATH</code>. The timezone examples use the repository&#39;s existing <code>mock_datetime</code> test helper.</p>
 <h2>High-priority findings</h2>
-<h3>1. Nonpositive intervals hang job registration</h3>
+<h3 id="finding-1">1. Nonpositive intervals hang job registration</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Source — lines 729–734</a></p>
 <p><code>_schedule_next_run()</code> repeatedly adds the interval until the calculated execution time is in the future.</p>
 <pre><code class="language-python">while next_run &lt;= now:
@@ -124,7 +128,7 @@ schedule.every(0).seconds.do(print)
 <p><strong>Expected:</strong> Reject invalid intervals immediately.</p>
 <p><strong>Observed:</strong> Both examples exceeded an isolated 400 ms subprocess timeout. The zero-interval loop cannot terminate. Negative intervals can eventually underflow the datetime range.</p>
 <p><strong>Recommendation:</strong> Validate that intervals are positive before performing scheduling arithmetic. Include randomized intervals and periods that round to zero.</p>
-<h3>2. DST fallback causes premature and repeated execution</h3>
+<h3 id="finding-2">2. DST fallback causes premature and repeated execution</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L667-L672">Source — lines 667–672</a> · <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L740-L748">Timezone conversion — lines 740–748</a></p>
 <p>Timezone-aware execution times are converted to naive local datetimes. During a repeated local hour, comparing those datetimes loses the distinction between two different physical instants.</p>
 <p><strong>Reproduction</strong></p>
@@ -154,7 +158,7 @@ True
 <p>The current UTC time is 00:45. The requested execution time is 01:30 UTC, still <strong>45 minutes away</strong>.</p>
 <p>Nevertheless, the scheduler considers the job overdue and continues to consider it overdue after execution. Repeated polling can therefore execute the callback repeatedly before its intended time.</p>
 <p><strong>Recommendation:</strong> Preserve an unambiguous execution instant internally for due-time comparisons and idle-time calculations.</p>
-<h3>3. Spring DST transition shifts the next day&#39;s job by one hour</h3>
+<h3 id="finding-3">3. Spring DST transition shifts the next day&#39;s job by one hour</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L750-L817">Source — lines 750–817</a> · <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/timezones.rst">Documented behavior</a></p>
 <p>The documentation explicitly promises that a Berlin job scheduled for 02:30 runs at 03:30 during the spring DST gap and returns to 02:30 the following day.</p>
 <p>The first execution works. Rescheduling afterward fails.</p>
@@ -196,7 +200,7 @@ with mock_datetime(2024, 3, 31, 1, 30, zone=TZ_UTC):
 <p>The gap correction can change the time component before the next period is added. That adjusted time then carries over into the following day.</p>
 <p><strong>Recommendation:</strong> Calculate each subsequent calendar occurrence from the original requested wall-clock time and apply DST correction to that occurrence.</p>
 <h2>Medium-priority findings</h2>
-<h3>4. Canceling a pending job does not prevent its execution</h3>
+<h3 id="finding-4">4. Canceling a pending job does not prevent its execution</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L120">Source — lines 99–120</a></p>
 <p>Both <code>run_pending()</code> and <code>run_all()</code> construct a snapshot of jobs before execution. If an earlier callback cancels a later job, the later job remains in that snapshot.</p>
 <p><strong>Reproduction</strong></p>
@@ -219,7 +223,7 @@ print(calls)
 <p>The same result occurs with <code>s.run_all()</code>.</p>
 <p>This matters when callbacks cancel dependent work or disable scheduled tasks after a state change.</p>
 <p><strong>Recommendation:</strong> Check that each job remains registered immediately before dispatching it.</p>
-<h3>5. Calling <code>.do()</code> twice registers the same job twice</h3>
+<h3 id="finding-5">5. Calling <code>.do()</code> twice registers the same job twice</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L644-L664">Source — lines 644–664</a></p>
 <p><code>Job.do()</code> overwrites the callback and unconditionally appends the same mutable job object to the scheduler.</p>
 <p><strong>Reproduction</strong></p>
@@ -248,7 +252,7 @@ print(len(s.jobs))
 </code></pre>
 <p>The original callback disappears, the replacement executes twice, and canceling the job leaves another registration active.</p>
 <p><strong>Recommendation:</strong> Reject repeated registration of an existing job or explicitly support callback replacement without appending another reference.</p>
-<h3>6. Rejected <code>.until()</code> updates leave a job permanently overdue</h3>
+<h3 id="finding-6">6. Rejected <code>.until()</code> updates leave a job permanently overdue</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L642">Source — lines 605–642</a></p>
 <p><code>.until()</code> assigns <code>self.cancel_after</code> before validating that the deadline is in the future. A rejected update therefore changes the existing job&#39;s behavior.</p>
 <p><strong>Reproduction</strong></p>
@@ -270,7 +274,7 @@ print(len(s.jobs))
 <p><strong>Observed:</strong> The callback is skipped and the scheduler contains zero jobs.</p>
 <p>Catching the validation exception does not restore the previous valid state.</p>
 <p><strong>Recommendation:</strong> Construct and validate the proposed deadline in a local variable before assigning it to the job.</p>
-<h3>7. <code>None</code> is accepted as a tag but interpreted as every tag</h3>
+<h3 id="finding-7">7. <code>None</code> is accepted as a tag but interpreted as every tag</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L457-L469">Tag validation — lines 457–469</a> · <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L122-L148">Filtering and clearing — lines 122–148</a></p>
 <p>The API accepts hashable tags. <code>None</code> is hashable, so registration succeeds. However, the filtering methods use <code>None</code> to mean that no tag was supplied.</p>
 <p><strong>Reproduction</strong></p>
@@ -293,7 +297,7 @@ print(len(s.jobs))
 <p>A caller attempting to clear jobs tagged <code>None</code> deletes every scheduled job, including unrelated ones.</p>
 <p><strong>Recommendation:</strong> Reject <code>None</code> during tag registration or distinguish omitted arguments using a dedicated sentinel.</p>
 <h2>Low-priority findings</h2>
-<h3>8. <code>run_all()</code> sleeps after the last job</h3>
+<h3 id="finding-8">8. <code>run_all()</code> sleeps after the last job</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L103-L120">Source — lines 103–120</a></p>
 <p>The documentation describes a delay <em>between</em> jobs. The implementation sleeps after every job, including the last.</p>
 <p><strong>Reproduction</strong></p>
@@ -311,7 +315,7 @@ with patch(&quot;schedule.time.sleep&quot;) as sleep:
 <p><strong>Observed:</strong> <code>[call(10)]</code></p>
 <p>Even a single-job scheduler incurs the full delay before returning.</p>
 <p><strong>Recommendation:</strong> Sleep only when another job remains to execute.</p>
-<h3>9. Invalid randomized interval reports the opposite error</h3>
+<h3 id="finding-9">9. Invalid randomized interval reports the opposite error</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L709-L712">Source — lines 709–712</a></p>
 <p><strong>Reproduction</strong></p>
 <pre><code class="language-python">import schedule

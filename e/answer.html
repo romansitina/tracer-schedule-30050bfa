@@ -43,8 +43,12 @@ ul,ol { padding-left:22px }
   th,td { padding:7px 4px }
   h2 { font-size:21px }
 }
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h2,h3,p):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
 </style></head>
-<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa E</a><a href="./#review">Posudek E</a></span></nav>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa E</a><a href="./#review">Posudek E</a></span></nav>
 <main><p class="label" lang="cs">Odpověď E · medium</p>
 <h1>Code review — dbader/schedule</h1>
 <p>I found <strong>20 functional bugs</strong> in commit <code>82a43db1b938d8fdf60103bd41f329e06c8d3651</code>.</p>
@@ -59,32 +63,32 @@ ul,ol { padding-left:22px }
 <th>Bug and reproduction</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="finding-1">
 <td>1</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">729–734</a></td>
 <td><strong>Zero interval hangs the scheduler.</strong> <code>every(0).seconds.do(job)</code> enters an infinite loop because adding a zero-length period never advances <code>next_run</code>.</td>
 </tr>
-<tr>
+<tr id="finding-2">
 <td>2</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L119">99–101, 118–119</a></td>
 <td><strong>Canceled jobs still execute.</strong> When job A cancels job B during the same execution batch, B still runs. Both <code>run_pending()</code> and <code>run_all()</code> operate on previously collected jobs.</td>
 </tr>
-<tr>
+<tr id="finding-3">
 <td>3</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L143-L148">143–148, 466–468</a></td>
 <td><strong>Clearing one tag can delete every job.</strong> <code>.tag(None)</code> is accepted because <code>None</code> is hashable. Calling <code>clear(None)</code> subsequently removes all jobs, including unrelated ones.</td>
 </tr>
-<tr>
+<tr id="finding-4">
 <td>4</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L726-L738">726–738, 802–817</a></td>
 <td><strong>Daily jobs drift after spring DST.</strong> A Berlin job scheduled for 02:30 correctly runs at 03:30 on March 26, 2023, but then schedules March 27 at <strong>01:30</strong> instead of 02:30.</td>
 </tr>
-<tr>
+<tr id="finding-5">
 <td>5</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L733-L738">733–738</a></td>
 <td><strong>Minute jobs skip an entire repeated hour.</strong> At 00:59:59 UTC on October 29, 2023, <code>every().minute.at(&quot;:00&quot;, &quot;Europe/Berlin&quot;)</code> schedules 02:00 UTC instead of 01:00 UTC.</td>
 </tr>
-<tr>
+<tr id="finding-6">
 <td>6</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L671-L672">671–672, 742–746</a></td>
 <td><strong>Timezone-aware jobs can execute an hour early.</strong> On a Berlin host during the autumn rollback, a UTC job targeting the second occurrence of 02:10 is considered due at the first 02:20.</td>
@@ -100,52 +104,52 @@ ul,ol { padding-left:22px }
 <th>Bug and reproduction</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="finding-7">
 <td>7</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L257-L262">188–193, 257–262</a></td>
 <td><strong>Jobs are sorted in the wrong chronological order during DST rollback.</strong> On October 29, 2023, a Berlin host selects a 01:10 UTC job before a 00:50 UTC job because their local clock times are 02:10 and 02:50.</td>
 </tr>
-<tr>
+<tr id="finding-8">
 <td>8</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L204-L206">204–206</a></td>
 <td><strong><code>idle_seconds</code> calculates the wrong sleep duration across DST.</strong> On Berlin&#39;s spring transition, 01:50 to 03:10 takes 1,200 real seconds. The scheduler returns 4,800 seconds, potentially delaying execution by an hour.</td>
 </tr>
-<tr>
+<tr id="finding-9">
 <td>9</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L717-L738">717–738</a></td>
 <td><strong>Daily jobs can select the second occurrence of an ambiguous time.</strong> Registering a Berlin 02:30 job at 01:05 UTC on October 29, 2023 selects the second 02:30, contradicting the documented first-occurrence rule.</td>
 </tr>
-<tr>
+<tr id="finding-10">
 <td>10</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L721-L734">721–734</a></td>
 <td><strong>Random weekday intervals exceed their maximum.</strong> Starting Tuesday, January 2, 2024, <code>every().to(2).monday</code> with a two-week draw schedules January 22, twenty days later. The weekday adjustment and interval are added together.</td>
 </tr>
-<tr>
+<tr id="finding-11">
 <td>11</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655-L664">655–664</a></td>
 <td><strong>Jobs whose first execution exceeds their deadline remain registered.</strong> <code>every().day.until(timedelta(minutes=1)).do(job)</code> remains scheduled until tomorrow, despite the documented cancellation rule.</td>
 </tr>
-<tr>
+<tr id="finding-12">
 <td>12</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L638">605–638</a></td>
 <td><strong>Timezone-aware deadlines raise <code>TypeError</code>.</strong> Passing a future <code>datetime.now(timezone.utc) + timedelta(days=1)</code> to <code>.until()</code> compares an aware datetime against a naive datetime.</td>
 </tr>
-<tr>
+<tr id="finding-13">
 <td>13</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L641">605–641</a></td>
 <td><strong>Rejected deadlines corrupt existing jobs.</strong> Calling <code>.until()</code> with a past deadline raises <code>ScheduleValueError</code> but leaves that rejected deadline installed. The previously valid job subsequently cancels itself.</td>
 </tr>
-<tr>
+<tr id="finding-14">
 <td>14</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L498-L514">498–514</a></td>
 <td><strong>Invalid <code>.at()</code> calls silently change the timezone.</strong> Calling <code>.at(&quot;bad&quot;, &quot;UTC&quot;)</code> on an existing Tokyo job raises an exception but replaces its timezone. Its next rescheduling shifts by nine hours.</td>
 </tr>
-<tr>
+<tr id="finding-15">
 <td>15</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L909-L911">655–663, 909–911</a></td>
 <td><strong>Reusing a decorator overwrites previously registered callbacks.</strong> Applying one <code>repeat(every().day)</code> decorator instance to two functions registers the same mutable job twice. Running both produces <code>[2, 2]</code> instead of <code>[1, 2]</code>.</td>
 </tr>
-<tr>
+<tr id="finding-16">
 <td>16</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L156-L160">156–160</a></td>
 <td><strong>Logging can prevent cancellation.</strong> A callback argument whose <code>__repr__</code> raises an exception causes <code>cancel_job()</code> to fail before removing the job, even when debug logging is disabled.</td>
@@ -161,22 +165,22 @@ ul,ol { padding-left:22px }
 <th>Bug and reproduction</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="finding-17">
 <td>17</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">118–120</a></td>
 <td><strong><code>run_all()</code> sleeps after the final job.</strong> With one job, <code>run_all(delay_seconds=10)</code> unnecessarily waits ten seconds. The documented delay applies between jobs.</td>
 </tr>
-<tr>
+<tr id="finding-18">
 <td>18</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L644-L655">644–655, 899–910</a></td>
 <td><strong>Valid callback keyword arguments cannot be forwarded.</strong> <code>.do(callback, job_func=5)</code> and <code>repeat(job, job=5)</code> raise duplicate-argument errors because scheduler parameter names collide with callback parameters.</td>
 </tr>
-<tr>
+<tr id="finding-19">
 <td>19</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L466-L468">466–468</a></td>
 <td><strong>Failed tag updates partially modify jobs.</strong> <code>.tag(&quot;new&quot;, ([],))</code> raises <code>TypeError</code> because the tuple contains an unhashable list, but <code>&quot;new&quot;</code> remains attached after the failed operation.</td>
 </tr>
-<tr>
+<tr id="finding-20">
 <td>20</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L691-L698">172–175, 691–698</a></td>
 <td><strong>Self-canceling jobs unnecessarily reschedule before cancellation.</strong> A callback returning <code>CancelJob</code> still calculates another execution date. With a sufficiently large randomized interval, this raises <code>OverflowError</code> and leaves the canceled job registered.</td>

@@ -43,8 +43,12 @@ ul,ol { padding-left:22px }
   th,td { padding:7px 4px }
   h2 { font-size:21px }
 }
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h2,h3,p):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
 </style></head>
-<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa C</a><a href="./#review">Posudek C</a></span></nav>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa C</a><a href="./#review">Posudek C</a></span></nav>
 <main><p class="label" lang="cs">Odpověď C · low</p>
 <h1>Code review · dbader/schedule</h1>
 <p>I found <strong>four reproducible bugs</strong> in the current <code>schedule</code> code. The first is particularly serious because it can freeze your application.</p>
@@ -78,7 +82,7 @@ ul,ol { padding-left:22px }
 </tr>
 </tbody></table>
 </div>
-<h3>1. Zero interval freezes the scheduler</h3>
+<h3 id="finding-1">1. Zero interval freezes the scheduler</h3>
 <pre><code class="language-python">schedule.every(0).seconds.do(print)
 </code></pre>
 <p>Registration never returns. The problem is this loop:</p>
@@ -87,7 +91,7 @@ ul,ol { padding-left:22px }
 </code></pre>
 <p>When <code>period</code> is zero, <code>next_run</code> never advances.</p>
 <p><strong>Suggested fix:</strong> Reject nonpositive intervals before calculating the next execution time.</p>
-<h3>2. Cancelled jobs can still execute</h3>
+<h3 id="finding-2">2. Cancelled jobs can still execute</h3>
 <pre><code class="language-python">import schedule
 import time
 
@@ -106,7 +110,7 @@ schedule.run_pending()
 <p>Despite the cancellation, <code>second()</code> executes.</p>
 <p><code>run_pending()</code> builds a sorted snapshot of runnable jobs before executing them. Removing a job from the scheduler leaves it in that snapshot.</p>
 <p><strong>Suggested fix:</strong> Check whether each job is still registered before executing it.</p>
-<h3>3. Timezone-aware deadlines crash</h3>
+<h3 id="finding-3">3. Timezone-aware deadlines crash</h3>
 <pre><code class="language-python">from datetime import datetime, timedelta, timezone
 
 deadline = datetime.now(timezone.utc) + timedelta(days=1)
@@ -117,7 +121,7 @@ schedule.every().minute.until(deadline).do(print)
 </code></pre>
 <p>The implementation compares the supplied timezone-aware deadline against a timezone-naive <code>datetime.now()</code>.</p>
 <p><strong>Suggested fix:</strong> Normalize deadlines consistently before comparing them.</p>
-<h3>4. <code>run_all()</code> waits after the final job</h3>
+<h3 id="finding-4">4. <code>run_all()</code> waits after the final job</h3>
 <pre><code class="language-python">schedule.every().day.do(print, &quot;Done&quot;)
 schedule.run_all(delay_seconds=10)
 </code></pre>

@@ -43,8 +43,12 @@ ul,ol { padding-left:22px }
   th,td { padding:7px 4px }
   h2 { font-size:21px }
 }
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h2,h3,p):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
 </style></head>
-<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa D</a><a href="./#review">Posudek D</a></span></nav>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa D</a><a href="./#review">Posudek D</a></span></nav>
 <main><p class="label" lang="cs">Odpověď D · medium</p>
 <h1>Code review · dbader/schedule</h1>
 <p>I reviewed <a href="https://github.com/dbader/schedule/tree/82a43db1b938d8fdf60103bd41f329e06c8d3651">dbader/schedule</a> at commit <code>82a43db</code> and found <strong>20 code issues</strong>, plus one documentation discrepancy.</p>
@@ -60,27 +64,27 @@ ul,ol { padding-left:22px }
 <th>Bug</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="finding-1">
 <td>1</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">729–734</a></td>
 <td>Zero or negative intervals cause an infinite loop during job registration.</td>
 </tr>
-<tr>
+<tr id="finding-2">
 <td>2</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L119">99–101, 118–119</a></td>
 <td>A job canceled by another job can still execute in the same batch.</td>
 </tr>
-<tr>
+<tr id="finding-3">
 <td>3</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L143-L148">143–148, 466–468</a></td>
 <td><code>None</code> is accepted as a tag, but <code>clear(None)</code> deletes every job, including unrelated ones.</td>
 </tr>
-<tr>
+<tr id="finding-4">
 <td>4</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655-L663">655–663</a></td>
 <td>Calling <code>.do()</code> twice on the same job overwrites the original callback and registers the replacement twice.</td>
 </tr>
-<tr>
+<tr id="finding-5">
 <td>5</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L156-L160">156–160</a></td>
 <td>Cancellation can fail if a job argument raises an exception during string formatting, even with debug logging disabled.</td>
@@ -139,27 +143,27 @@ Second
 <th>Reproduced behavior</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="finding-6">
 <td>6</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L765-L817">765–817</a></td>
 <td>A daily Berlin 02:30 job runs at 03:30 during spring-forward, then incorrectly schedules <strong>01:30</strong> the following day.</td>
 </tr>
-<tr>
+<tr id="finding-7">
 <td>7</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L717-L738">717–738</a></td>
 <td>A daily job executed late during the autumn clock change can run twice on the same calendar day.</td>
 </tr>
-<tr>
+<tr id="finding-8">
 <td>8</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L736-L738">736–738, 802–816</a></td>
 <td>A minutely job can skip an entire hour when daylight saving ends.</td>
 </tr>
-<tr>
+<tr id="finding-9">
 <td>9</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L742-L746">672, 742–746</a></td>
 <td>Converting scheduled timestamps to naive local datetimes loses the distinction between repeated hours, allowing premature execution.</td>
 </tr>
-<tr>
+<tr id="finding-10">
 <td>10</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L204-L206">204–206</a></td>
 <td><code>idle_seconds()</code> calculates incorrect elapsed time across DST transitions.</td>
@@ -216,32 +220,32 @@ Second
 <th>Bug</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="finding-11">
 <td>11</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L657-L663">657–663</a></td>
 <td>A job whose first execution is already beyond its <code>.until()</code> deadline is registered anyway, producing misleading <code>next_run</code> and <code>idle_seconds()</code> values.</td>
 </tr>
-<tr>
+<tr id="finding-12">
 <td>12</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L641">605–641</a></td>
 <td>A rejected <code>.until()</code> call leaves the invalid deadline installed on the job.</td>
 </tr>
-<tr>
+<tr id="finding-13">
 <td>13</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L498-L516">498–516</a></td>
 <td>A rejected <code>.at()</code> call can silently change an existing job&#39;s timezone.</td>
 </tr>
-<tr>
+<tr id="finding-14">
 <td>14</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">118–120</a></td>
 <td><code>run_all(delay_seconds=10)</code> unnecessarily sleeps for another 10 seconds after the final job.</td>
 </tr>
-<tr>
+<tr id="finding-15">
 <td>15</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L644-L655">644–655</a></td>
 <td>Callbacks cannot receive a keyword argument named <code>job_func</code> through <code>.do()</code> because it collides with the method&#39;s own parameter.</td>
 </tr>
-<tr>
+<tr id="finding-16">
 <td>16</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L691-L698">691–698</a></td>
 <td>A job returning <code>CancelJob</code> is unnecessarily rescheduled before cancellation. An extreme interval can consequently cause an <code>OverflowError</code> and prevent cancellation.</td>
@@ -273,22 +277,22 @@ schedule.run_all()
 <th>Bug</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="finding-17">
 <td>17</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L317-L322">317–322</a></td>
 <td><code>repr(schedule.every())</code> raises <code>TypeError</code> because it attempts to slice a <code>None</code> unit.</td>
 </tr>
-<tr>
+<tr id="finding-18">
 <td>18</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L302-L309">302–309</a></td>
 <td>The representation of a randomized <code>.at()</code> job omits its upper interval limit.</td>
 </tr>
-<tr>
+<tr id="finding-19">
 <td>19</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L546-L549">546–549</a></td>
 <td>Invalid hours produce an error message containing an unformatted <code>{}</code> placeholder.</td>
 </tr>
-<tr>
+<tr id="finding-20">
 <td>20</td>
 <td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L709-L712">709–712</a></td>
 <td>The invalid randomized interval error describes the comparison backwards.</td>
@@ -302,7 +306,7 @@ schedule.run_all()
 <pre><code class="language-text">ScheduleError: `latest` is greater than `interval`
 </code></pre>
 <p>But <code>5</code> is <strong>less than</strong> <code>10</code>.</p>
-<h2>Bonus — Incorrect documentation</h2>
+<h2 id="finding-docs">Bonus — Incorrect documentation</h2>
 <p>The <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L32-L34">examples documentation</a> says:</p>
 <pre><code class="language-python"># If current time is 02:00, first execution is at 06:20:30
 schedule.every(5).hours.at(&quot;20:30&quot;).do(job)

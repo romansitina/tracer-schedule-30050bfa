@@ -43,8 +43,12 @@ ul,ol { padding-left:22px }
   th,td { padding:7px 4px }
   h2 { font-size:21px }
 }
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h2,h3,p):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
 </style></head>
-<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa E</a><a href="./#review">Posudek E</a></span></nav>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa E</a><a href="./#review">Posudek E</a></span></nav>
 <main><p class="label" lang="cs">Odpověď E · low</p>
 <h1>Code review — dbader/schedule</h1>
 <p>I found <strong>20 functional defects and edge-case failures</strong> in the <a href="https://github.com/dbader/schedule/tree/82a43db1b938d8fdf60103bd41f329e06c8d3651">reviewed commit</a>.</p>
@@ -76,22 +80,22 @@ ul,ol { padding-left:22px }
 </div>
 <p>All source references below refer to <code>schedule/__init__.py</code>.</p>
 <h2>High severity</h2>
-<h3>1. Zero or negative intervals hang scheduling</h3>
+<h3 id="finding-1">1. Zero or negative intervals hang scheduling</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Lines 729–734</a></p>
 <pre><code class="language-python">schedule.every(0).seconds.do(print)
 </code></pre>
 <p>The loop advances <code>next_run</code> by zero indefinitely. Negative intervals move it further into the past.</p>
 <p><strong>Fix:</strong> Reject nonpositive intervals before calculating the next execution.</p>
-<h3>2. Cancelled jobs can still execute</h3>
+<h3 id="finding-2">2. Cancelled jobs can still execute</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L101">Lines 99–101</a></p>
 <p><code>run_pending()</code> materializes all runnable jobs before executing them. If the first callback cancels another pending job or calls <code>clear()</code>, the removed callback still executes.</p>
 <p><strong>Fix:</strong> Check that each job remains registered before invoking it.</p>
-<h3>3. Jobs can execute an hour early during DST rollback</h3>
+<h3 id="finding-3">3. Jobs can execute an hour early during DST rollback</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L742-L748">Lines 672, 742–748</a></p>
 <p>On October 27, 2024, in Berlin, a job scheduled for 01:10 UTC converts to the second occurrence of 02:10 local time.</p>
 <p>At the first occurrence of 02:15, <code>should_run</code> incorrectly returns <code>True</code>, even though execution is still 55 minutes away.</p>
 <p><strong>Fix:</strong> Compare timezone-aware instants internally.</p>
-<h3>4. DST spring transition corrupts the next day&#39;s execution time</h3>
+<h3 id="finding-4">4. DST spring transition corrupts the next day&#39;s execution time</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L726-L738">Lines 726–738, 788–817</a></p>
 <pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
 </code></pre>
@@ -111,7 +115,7 @@ ul,ol { padding-left:22px }
 </div>
 <p>This contradicts the repository&#39;s <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/timezones.rst">timezone documentation</a>.</p>
 <p><strong>Fix:</strong> Reapply the requested wall-clock time when advancing to the next date.</p>
-<h3>5. Calling <code>.do()</code> twice silently replaces and duplicates a callback</h3>
+<h3 id="finding-5">5. Calling <code>.do()</code> twice silently replaces and duplicates a callback</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655-L664">Lines 655–664</a></p>
 <pre><code class="language-python">job = schedule.every().day
 job.do(print, &quot;first&quot;)
@@ -125,24 +129,24 @@ second
 <p>Both scheduler entries reference the same mutable <code>Job</code> object. The first callback disappears.</p>
 <p><strong>Fix:</strong> Reject repeated registration or create independent job instances.</p>
 <h2>Medium severity</h2>
-<h3>6. <code>idle_seconds</code> returns incorrect durations across DST</h3>
+<h3 id="finding-6">6. <code>idle_seconds</code> returns incorrect durations across DST</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L198-L206">Lines 198–206</a></p>
 <p>In Berlin on March 31, 2024, a job scheduled for 03:10 when the clock reads 01:50 is 20 real minutes away.</p>
 <p><code>idle_seconds</code> returns 4,800 seconds instead of 1,200. Applications following the documented sleep optimization can wake up an hour late.</p>
-<h3>7. Jobs are ordered incorrectly during DST rollback</h3>
+<h3 id="finding-7">7. Jobs are ordered incorrectly during DST rollback</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L257-L262">Lines 188–193, 257–262</a></p>
 <p>Two jobs scheduled for 00:50 UTC and 01:10 UTC on October 27, 2024, convert to Berlin local times of 02:50 and 02:10.</p>
 <p><code>next_run()</code> incorrectly selects the later UTC execution because it compares naive local timestamps.</p>
-<h3>8. Relative deadlines expire prematurely across DST</h3>
+<h3 id="finding-8">8. Relative deadlines expire prematurely across DST</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L607-L608">Lines 607–608, 686–688</a></p>
 <pre><code class="language-python">job.until(datetime.timedelta(minutes=30))
 </code></pre>
 <p>Starting at 01:50 before Berlin&#39;s spring transition produces a nonexistent 02:20 deadline. A callback due at 03:10 is cancelled after only 20 elapsed minutes.</p>
-<h3>9. Daily jobs can select the second occurrence of an ambiguous time</h3>
+<h3 id="finding-9">9. Daily jobs can select the second occurrence of an ambiguous time</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L717-L738">Lines 717–738</a></p>
 <p>Registering a Berlin 02:30 daily job during the second occurrence of 02:10 on October 27, 2024, selects the second 02:30.</p>
 <p>The documentation specifies that the job should run only at the first occurrence.</p>
-<h3>10. Jobs whose first execution exceeds their deadline remain registered</h3>
+<h3 id="finding-10">10. Jobs whose first execution exceeds their deadline remain registered</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L583-L586">Lines 583–586, 655–664</a></p>
 <pre><code class="language-python">schedule.every().day.until(
     datetime.timedelta(seconds=10)
@@ -150,7 +154,7 @@ second
 </code></pre>
 <p>The job remains registered for approximately 24 hours despite having no valid execution opportunity.</p>
 <p>This also makes <code>next_run()</code> and <code>idle_seconds()</code> report misleading results.</p>
-<h3>11. Timezone-aware deadlines raise <code>TypeError</code></h3>
+<h3 id="finding-11">11. Timezone-aware deadlines raise <code>TypeError</code></h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L638">Lines 605–638</a></p>
 <pre><code class="language-python">deadline = (
     datetime.datetime.now(datetime.timezone.utc)
@@ -162,7 +166,7 @@ schedule.every().minute.until(deadline)
 <pre><code class="language-text">TypeError: can&#39;t compare offset-naive and offset-aware datetimes
 </code></pre>
 <p>The public API accepts <code>datetime.datetime</code> without documenting this restriction.</p>
-<h3>12. Rejected deadlines corrupt existing jobs</h3>
+<h3 id="finding-12">12. Rejected deadlines corrupt existing jobs</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L641">Lines 605–641</a></p>
 <pre><code class="language-python">job = schedule.every().minute.do(print)
 
@@ -173,7 +177,7 @@ except schedule.ScheduleValueError:
 </code></pre>
 <p>The invalid deadline remains assigned to <code>cancel_after</code>. The previously valid job subsequently cancels itself.</p>
 <p><strong>Fix:</strong> Validate a temporary deadline before assigning it.</p>
-<h3>13. Invalid <code>.at()</code> calls change the existing timezone</h3>
+<h3 id="finding-13">13. Invalid <code>.at()</code> calls change the existing timezone</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L498-L515">Lines 498–515</a></p>
 <pre><code class="language-python">job = schedule.every().day.at(&quot;09:00&quot;)
 
@@ -183,7 +187,7 @@ except schedule.ScheduleValueError:
     pass
 </code></pre>
 <p>The call fails, but the job retains <code>Asia/Tokyo</code> as its timezone. Its original 09:00 time now has a different meaning.</p>
-<h3>14. Cancellation can fail because of argument formatting</h3>
+<h3 id="finding-14">14. Cancellation can fail because of argument formatting</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L156-L160">Lines 156–160, 270–276</a></p>
 <pre><code class="language-python">class Argument:
     def __repr__(self):
@@ -193,14 +197,14 @@ job = schedule.every().day.do(print, Argument())
 schedule.cancel_job(job)
 </code></pre>
 <p>Cancellation raises <code>ValueError</code> and leaves the job registered. The scheduler evaluates <code>str(job)</code> before removing it, even when debug logging is disabled.</p>
-<h3>15. <code>run_all()</code> sleeps after the final job</h3>
+<h3 id="finding-15">15. <code>run_all()</code> sleeps after the final job</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L103-L120">Lines 103–120</a></p>
 <pre><code class="language-python">schedule.every().day.do(job)
 schedule.run_all(delay_seconds=60)
 </code></pre>
 <p>With just one job, the method unnecessarily blocks for 60 seconds. With two jobs, it sleeps twice.</p>
 <p>The documentation describes a delay <strong>between</strong> jobs.</p>
-<h3>16. <code>None</code> tags can cause unintended deletion of every job</h3>
+<h3 id="finding-16">16. <code>None</code> tags can cause unintended deletion of every job</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L130-L148">Lines 130–148, 466–468</a></p>
 <pre><code class="language-python">schedule.every().day.tag(None).do(job_a)
 schedule.every().hour.tag(&quot;important&quot;).do(job_b)
@@ -210,7 +214,7 @@ schedule.clear(None)
 <p><code>None</code> is accepted as a hashable tag, but <code>clear(None)</code> deletes both jobs. Likewise, <code>get_jobs(None)</code> returns everything.</p>
 <p><strong>Fix:</strong> Reject <code>None</code> tags or use a distinct sentinel for omitted arguments.</p>
 <h2>Low severity</h2>
-<h3>17. <code>.do()</code> cannot forward a keyword named <code>job_func</code></h3>
+<h3 id="finding-17">17. <code>.do()</code> cannot forward a keyword named <code>job_func</code></h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L644">Line 644</a></p>
 <pre><code class="language-python">def task(job_func):
     print(job_func)
@@ -218,14 +222,14 @@ schedule.clear(None)
 schedule.every().day.do(task, job_func=&quot;example&quot;)
 </code></pre>
 <p>Python raises <code>TypeError</code> because the scheduler&#39;s parameter name collides with the callback&#39;s keyword argument.</p>
-<h3>18. <code>@repeat</code> cannot forward a keyword named <code>job</code></h3>
+<h3 id="finding-18">18. <code>@repeat</code> cannot forward a keyword named <code>job</code></h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L899">Line 899</a></p>
 <pre><code class="language-python">@schedule.repeat(schedule.every().day, job=&quot;backup&quot;)
 def task(job):
     print(job)
 </code></pre>
 <p>Decorator construction raises <code>TypeError</code> because its own <code>job</code> parameter consumes the keyword.</p>
-<h3>19. Inspecting an unfinished job raises an exception</h3>
+<h3 id="finding-19">19. Inspecting an unfinished job raises an exception</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L310-L324">Lines 310–324</a></p>
 <pre><code class="language-python">repr(schedule.every())
 </code></pre>
@@ -233,7 +237,7 @@ def task(job):
 <pre><code class="language-text">TypeError: &#39;NoneType&#39; object is not subscriptable
 </code></pre>
 <p><code>__repr__()</code> attempts to slice <code>self.unit</code> before a time unit has been selected. This breaks interactive inspection and debugging.</p>
-<h3>20. Job representations omit randomized intervals when <code>.at()</code> is used</h3>
+<h3 id="finding-20">20. Job representations omit randomized intervals when <code>.at()</code> is used</h3>
 <p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L302-L315">Lines 302–315</a></p>
 <pre><code class="language-python">job = schedule.every().to(3).days.at(&quot;10:00&quot;).do(print)
 print(repr(job))
