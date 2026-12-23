@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď B · low · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa B</a><a href="./#review">Posudek B</a></span></nav>
+<main><p class="label" lang="cs">Odpověď B · low</p>
+<h1>Code review — dbader/schedule</h1>
+<p>Reviewed commit <code>82a43db1b938d8fdf60103bd41f329e06c8d3651</code>.</p>
+<p><strong>Found nine reproducible functional issues</strong>, including three high-priority scheduling failures. All 81 existing tests pass, indicating gaps in regression coverage.</p>
+<p>The checkout remains unchanged.</p>
+<h2>Summary</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>High</td>
+<td>Zero and negative intervals can hang job registration</td>
+</tr>
+<tr>
+<td>2</td>
+<td>High</td>
+<td>DST fallback can trigger repeated premature executions</td>
+</tr>
+<tr>
+<td>3</td>
+<td>High</td>
+<td>DST spring transition corrupts the following day&#39;s execution time</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Medium</td>
+<td>Canceled jobs still execute during the current dispatch</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Medium</td>
+<td>Repeated <code>.do()</code> calls duplicate registrations</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Medium</td>
+<td>Failed <code>.until()</code> calls silently invalidate existing jobs</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Medium</td>
+<td>A valid <code>None</code> tag can cause unrelated jobs to be deleted</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Low</td>
+<td><code>run_all()</code> sleeps unnecessarily after the final job</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Low</td>
+<td>Invalid randomized intervals produce a backwards error message</td>
+</tr>
+</tbody></table>
+</div>
+<p>All examples below were verified against the checkout. Run each independently with the repository root on <code>PYTHONPATH</code>. The timezone examples use the repository&#39;s existing <code>mock_datetime</code> test helper.</p>
+<h2>High-priority findings</h2>
+<h3>1. Nonpositive intervals hang job registration</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Source — lines 729–734</a></p>
+<p><code>_schedule_next_run()</code> repeatedly adds the interval until the calculated execution time is in the future.</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>A zero period never advances. A negative period moves further into the past.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+
+schedule.every(0).seconds.do(print)
+</code></pre>
+<p>The same problem occurs with <code>every(-1).seconds</code>.</p>
+<p><strong>Expected:</strong> Reject invalid intervals immediately.</p>
+<p><strong>Observed:</strong> Both examples exceeded an isolated 400 ms subprocess timeout. The zero-interval loop cannot terminate. Negative intervals can eventually underflow the datetime range.</p>
+<p><strong>Recommendation:</strong> Validate that intervals are positive before performing scheduling arithmetic. Include randomized intervals and periods that round to zero.</p>
+<h3>2. DST fallback causes premature and repeated execution</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L667-L672">Source — lines 667–672</a> · <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L740-L748">Timezone conversion — lines 740–748</a></p>
+<p>Timezone-aware execution times are converted to naive local datetimes. During a repeated local hour, comparing those datetimes loses the distinction between two different physical instants.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+from test_schedule import mock_datetime, TZ_BERLIN
+
+with mock_datetime(2024, 10, 27, 2, 45,
+                   zone=TZ_BERLIN, fold=0):
+    job = schedule.every().day.at(
+        &quot;01:30&quot;, &quot;UTC&quot;
+    ).do(print, &quot;early&quot;)
+
+    print(job.next_run)
+    print(job.should_run)
+    print(schedule.idle_seconds())
+
+    schedule.run_pending()
+    print(job.should_run)
+</code></pre>
+<p><strong>Observed output</strong></p>
+<pre><code class="language-text">2024-10-27 02:30:00
+True
+-900.0
+early
+True
+</code></pre>
+<p>The current UTC time is 00:45. The requested execution time is 01:30 UTC, still <strong>45 minutes away</strong>.</p>
+<p>Nevertheless, the scheduler considers the job overdue and continues to consider it overdue after execution. Repeated polling can therefore execute the callback repeatedly before its intended time.</p>
+<p><strong>Recommendation:</strong> Preserve an unambiguous execution instant internally for due-time comparisons and idle-time calculations.</p>
+<h3>3. Spring DST transition shifts the next day&#39;s job by one hour</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L750-L817">Source — lines 750–817</a> · <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/timezones.rst">Documented behavior</a></p>
+<p>The documentation explicitly promises that a Berlin job scheduled for 02:30 runs at 03:30 during the spring DST gap and returns to 02:30 the following day.</p>
+<p>The first execution works. Rescheduling afterward fails.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+from test_schedule import mock_datetime, TZ_UTC
+
+with mock_datetime(2024, 3, 30, 12, 0, zone=TZ_UTC):
+    job = schedule.every().day.at(
+        &quot;02:30&quot;, &quot;Europe/Berlin&quot;
+    ).do(lambda: None)
+    print(job.next_run)
+
+with mock_datetime(2024, 3, 31, 1, 30, zone=TZ_UTC):
+    schedule.run_pending()
+    print(job.next_run)
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Execution</th>
+<th>Expected UTC</th>
+<th>Actual UTC</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DST transition day</td>
+<td>Mar 31, 01:30</td>
+<td>Mar 31, 01:30</td>
+</tr>
+<tr>
+<td>Following day</td>
+<td>Apr 1, 00:30</td>
+<td>Mar 31, 23:30</td>
+</tr>
+</tbody></table>
+</div>
+<p>The following day&#39;s job runs at <strong>01:30 Berlin time</strong>, one hour early.</p>
+<p>The gap correction can change the time component before the next period is added. That adjusted time then carries over into the following day.</p>
+<p><strong>Recommendation:</strong> Calculate each subsequent calendar occurrence from the original requested wall-clock time and apply DST correction to that occurrence.</p>
+<h2>Medium-priority findings</h2>
+<h3>4. Canceling a pending job does not prevent its execution</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L120">Source — lines 99–120</a></p>
+<p>Both <code>run_pending()</code> and <code>run_all()</code> construct a snapshot of jobs before execution. If an earlier callback cancels a later job, the later job remains in that snapshot.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+from datetime import datetime
+
+s = schedule.Scheduler()
+calls = []
+
+first = s.every().second.do(lambda: s.cancel_job(second))
+second = s.every().second.do(calls.append, &quot;canceled&quot;)
+
+first.next_run = second.next_run = datetime.min
+
+s.run_pending()
+print(calls)
+</code></pre>
+<p><strong>Expected:</strong> <code>[]</code></p>
+<p><strong>Observed:</strong> <code>[&#39;canceled&#39;]</code></p>
+<p>The same result occurs with <code>s.run_all()</code>.</p>
+<p>This matters when callbacks cancel dependent work or disable scheduled tasks after a state change.</p>
+<p><strong>Recommendation:</strong> Check that each job remains registered immediately before dispatching it.</p>
+<h3>5. Calling <code>.do()</code> twice registers the same job twice</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L644-L664">Source — lines 644–664</a></p>
+<p><code>Job.do()</code> overwrites the callback and unconditionally appends the same mutable job object to the scheduler.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+from datetime import datetime
+
+s = schedule.Scheduler()
+calls = []
+
+job = s.every().second.do(calls.append, &quot;first&quot;)
+job.do(calls.append, &quot;second&quot;)
+
+job.next_run = datetime.min
+s.run_pending()
+
+print(calls)
+print(len(s.jobs))
+
+s.cancel_job(job)
+print(len(s.jobs))
+</code></pre>
+<p><strong>Observed output</strong></p>
+<pre><code class="language-text">[&#39;second&#39;, &#39;second&#39;]
+2
+1
+</code></pre>
+<p>The original callback disappears, the replacement executes twice, and canceling the job leaves another registration active.</p>
+<p><strong>Recommendation:</strong> Reject repeated registration of an existing job or explicitly support callback replacement without appending another reference.</p>
+<h3>6. Rejected <code>.until()</code> updates leave a job permanently overdue</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L642">Source — lines 605–642</a></p>
+<p><code>.until()</code> assigns <code>self.cancel_after</code> before validating that the deadline is in the future. A rejected update therefore changes the existing job&#39;s behavior.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+from datetime import timedelta
+
+s = schedule.Scheduler()
+job = s.every().second.do(print, &quot;keep running&quot;)
+
+try:
+    job.until(timedelta(days=-1))
+except schedule.ScheduleValueError:
+    pass
+
+s.run_all()
+print(len(s.jobs))
+</code></pre>
+<p><strong>Expected:</strong> The original callback executes and the job remains registered.</p>
+<p><strong>Observed:</strong> The callback is skipped and the scheduler contains zero jobs.</p>
+<p>Catching the validation exception does not restore the previous valid state.</p>
+<p><strong>Recommendation:</strong> Construct and validate the proposed deadline in a local variable before assigning it to the job.</p>
+<h3>7. <code>None</code> is accepted as a tag but interpreted as every tag</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L457-L469">Tag validation — lines 457–469</a> · <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L122-L148">Filtering and clearing — lines 122–148</a></p>
+<p>The API accepts hashable tags. <code>None</code> is hashable, so registration succeeds. However, the filtering methods use <code>None</code> to mean that no tag was supplied.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+
+s = schedule.Scheduler()
+
+s.every().day.do(print).tag(None)
+s.every().day.do(print).tag(&quot;important&quot;)
+
+print(len(s.get_jobs(None)))
+
+s.clear(None)
+print(len(s.jobs))
+</code></pre>
+<p><strong>Observed output</strong></p>
+<pre><code class="language-text">2
+0
+</code></pre>
+<p>A caller attempting to clear jobs tagged <code>None</code> deletes every scheduled job, including unrelated ones.</p>
+<p><strong>Recommendation:</strong> Reject <code>None</code> during tag registration or distinguish omitted arguments using a dedicated sentinel.</p>
+<h2>Low-priority findings</h2>
+<h3>8. <code>run_all()</code> sleeps after the last job</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L103-L120">Source — lines 103–120</a></p>
+<p>The documentation describes a delay <em>between</em> jobs. The implementation sleeps after every job, including the last.</p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+from unittest.mock import patch
+
+s = schedule.Scheduler()
+s.every().day.do(lambda: None)
+
+with patch(&quot;schedule.time.sleep&quot;) as sleep:
+    s.run_all(delay_seconds=10)
+    print(sleep.call_args_list)
+</code></pre>
+<p><strong>Expected:</strong> <code>[]</code></p>
+<p><strong>Observed:</strong> <code>[call(10)]</code></p>
+<p>Even a single-job scheduler incurs the full delay before returning.</p>
+<p><strong>Recommendation:</strong> Sleep only when another job remains to execute.</p>
+<h3>9. Invalid randomized interval reports the opposite error</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L709-L712">Source — lines 709–712</a></p>
+<p><strong>Reproduction</strong></p>
+<pre><code class="language-python">import schedule
+
+schedule.every(5).to(3).seconds.do(print)
+</code></pre>
+<p><strong>Observed exception</strong></p>
+<pre><code class="language-text">ScheduleError: `latest` is greater than `interval`
+</code></pre>
+<p>Here <code>latest</code> is 3 and <code>interval</code> is 5. The comparison correctly rejects the range, but the diagnostic describes the opposite condition.</p>
+<p><strong>Recommendation:</strong> Report that <code>latest</code> must be greater than or equal to <code>interval</code>.</p>
+<h2>Test coverage assessment</h2>
+<p>The existing suite passes completely.</p>
+<pre><code class="language-text">Ran 81 tests
+OK
+</code></pre>
+<p>The most important missing regression cases are:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Additional coverage needed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Interval validation</td>
+<td>Zero, negative and nonadvancing intervals</td>
+</tr>
+<tr>
+<td>DST fallback</td>
+<td>Actual dispatch during the first occurrence of a repeated hour</td>
+</tr>
+<tr>
+<td>DST spring transition</td>
+<td>Rescheduling after executing a DST-gap job</td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>One callback canceling another already selected for dispatch</td>
+</tr>
+<tr>
+<td>Job lifecycle</td>
+<td>Repeated registration followed by execution and cancellation</td>
+</tr>
+<tr>
+<td>Error handling</td>
+<td>Preservation of job state after rejected updates</td>
+</tr>
+<tr>
+<td>Tag filtering</td>
+<td><code>None</code> and omitted arguments</td>
+</tr>
+<tr>
+<td>Execution delays</td>
+<td>Sleep-call counts for zero, one and multiple jobs</td>
+</tr>
+<tr>
+<td>Diagnostics</td>
+<td>Exception messages for reversed interval ranges</td>
+</tr>
+</tbody></table>
+</div>
+<p>The highest priority is preventing registration hangs and correcting DST execution. Both can disrupt an otherwise functioning scheduler, and the fallback bug can cause repeated external side effects.</p>
+<p><strong>Review artifacts:</strong> <a href="./">Tracer investigation report</a>. The trace was validated and closed. No source files were modified.</p>
+</main></body></html>

@@ -24,9 +24,13 @@ SOFTWARE.
 -->
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>C · Kamarád našel chyby · Tracer</title>
+<title>Mapa C · medium · Tracer</title>
 <style>
 :root {
   color-scheme:light; --ink:#192e31; --muted:#607477; --line:#dae3e1; --teal:#007566;
@@ -484,13 +488,39 @@ header { position:relative; z-index:12 }
   .phone.withReviews .playback { gap:3px }
   .phone.withReviews .timeline { flex:1 }
 }
+
+header a { color:#006e62; font-weight:620; font-size:15px; text-underline-offset:3px; white-space:nowrap; display:flex; align-items:center; min-height:36px }
+header a.brand { font-size:16px; letter-spacing:-.25px; text-decoration:none }
+header a:hover { text-decoration:underline }
+header #team { flex:none }
+.phone header a { font-size:14px; min-height:40px }
+.phone header .answer { margin-left:6px }
+@media (max-width:415px) {
+  .phone header #mode { display:none }
+  .phone header { padding-inline:10px; gap:5px }
+  .phone #teamButton { gap:4px; padding-inline:7px }
+}
+@media (max-height:500px) {
+  body { grid-template-rows:auto minmax(0,1fr) auto }
+  body header,body.phone header { height:auto; position:relative; padding:2px 10px }
+  header a.brand { display:flex }
+  body header #team,body.phone header #team { position:static }
+  .phone header h1 { flex:1; order:0 }
+  header h1 { display:block }
+  header #mode { display:none }
+}
+@media (max-width:480px) and (max-height:500px) {
+  .phone header h1 { flex-basis:100%; order:3 }
+}
 </style>
+<noscript><style>body>header,body>main,body>footer{display:none!important}</style></noscript>
 </head>
 <body>
-<noscript><style>body>header,body>main,body>footer{display:none!important}</style><p lang="cs" style="padding:20px">Pro interaktivní mapu zapni JavaScript. <a href="answer.html">Přečíst odpověď C</a> · <a href="../">Srovnání</a></p></noscript>
+<noscript lang="cs"><p style="padding:20px">Mapa C · medium vyžaduje JavaScript. <a href="answer.html">Přečíst odpověď</a> · <a href="../">Srovnání</a></p></noscript>
 <header>
-  <a class="brand" lang="cs" href="../" title="Zpět na srovnání" style="text-decoration:none;font-size:16px;letter-spacing:-.25px;white-space:nowrap">← Srovnání</a>
-  <h1 class="ellipsis" id="heading"></h1>
+  <a class="brand" lang="cs" href="../">← Srovnání</a>
+  <h1 class="ellipsis" id="heading">C · medium</h1>
+  <a class="answer" lang="cs" href="answer.html">Odpověď</a>
   <div id="team">
     <button id="teamButton" aria-controls="roster" aria-expanded="false"></button>
     <div id="roster" role="group" aria-label="Agent contributions" hidden></div>
@@ -710,8 +740,8 @@ function project() {
   for (const id of created.keys()) inputs.set(id,directInputs(id));
   orderInputs();
   const title = nodes.get(root).title;
-  $('heading').textContent = $('heading').title = 'C · '+title;
-  document.title = 'C · Kamarád našel chyby · Tracer';
+  $('heading').textContent = $('heading').title = 'C · medium · '+title;
+  document.title = 'Mapa C · medium · Tracer';
 }
 // A check can be linked after its finding was recorded. Insert such inputs
 // before the finding, unless they close a cycle (e.g. a question referring

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď A · low · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa A</a><a href="./#review">Posudek A</a></span></nav>
+<main><p class="label" lang="cs">Odpověď A · low</p>
+<h1>Code review — dbader/schedule</h1>
+<p>I found <strong>three reproducible functional bugs</strong> in the current repository.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Bug</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>High</td>
+<td>Zero interval causes an infinite loop</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729">Lines 729–734</a></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Cancelled jobs can still execute</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99">Lines 99–101</a></td>
+</tr>
+<tr>
+<td>Low</td>
+<td><code>run_all()</code> sleeps unnecessarily after the last job</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118">Lines 118–120</a></td>
+</tr>
+</tbody></table>
+</div>
+<h3>1. High — Zero interval causes an infinite loop</h3>
+<pre><code class="language-python">import schedule
+
+schedule.every(0).seconds.do(lambda: print(&quot;hello&quot;))
+</code></pre>
+<p><strong>Expected:</strong> Reject the invalid interval with an exception.</p>
+<p><strong>Actual:</strong> Job registration hangs indefinitely.</p>
+<p>The scheduling algorithm repeatedly adds a zero-duration period.</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>Since <code>next_run</code> never advances, the loop cannot terminate. I reproduced this using a one-second timeout.</p>
+<p><strong>Suggested fix:</strong> Reject non-positive intervals before calculating the next execution time.</p>
+<h3>2. Medium — Cancelled jobs can still execute</h3>
+<pre><code class="language-python">import schedule
+import time
+
+def first():
+    schedule.cancel_job(second_job)
+
+def second():
+    print(&quot;Unexpected execution&quot;)
+
+schedule.every().second.do(first)
+second_job = schedule.every().second.do(second)
+
+time.sleep(2)
+schedule.run_pending()
+</code></pre>
+<p><strong>Expected:</strong> The first job cancels the second before it executes.</p>
+<p><strong>Actual:</strong> <code>Unexpected execution</code> is printed.</p>
+<p><code>run_pending()</code> sorts the runnable jobs into a separate list before executing them. Cancelling a job removes it from the scheduler but leaves it in that list.</p>
+<p>I confirmed that <code>run_all()</code> exhibits the same behavior.</p>
+<p><strong>Suggested fix:</strong> Check whether each job remains registered immediately before executing it.</p>
+<h3>3. Low — <code>run_all()</code> sleeps after the final job</h3>
+<pre><code class="language-python">import schedule
+
+schedule.every().day.do(lambda: print(&quot;Done&quot;))
+schedule.run_all(delay_seconds=10)
+</code></pre>
+<p><strong>Expected:</strong> Return immediately after the only job completes. The documentation specifies a delay between jobs.</p>
+<p><strong>Actual:</strong> The scheduler waits another 10 seconds.</p>
+<pre><code class="language-python">for job in self.jobs[:]:
+    self._run_job(job)
+    time.sleep(delay_seconds)
+</code></pre>
+<p>I verified this by mocking <code>time.sleep()</code> and observing one sleep call for a single job.</p>
+<p><strong>Suggested fix:</strong> Apply the delay only between consecutive executions.</p>
+<h2>Verification</h2>
+<ul>
+<li><strong>3</strong> bugs independently reproduced.</li>
+<li><strong>40</strong> existing tests passed.</li>
+<li><strong>41</strong> existing tests skipped, limiting coverage.</li>
+<li>No repository files were modified.</li>
+</ul>
+<p>The zero-interval infinite loop is the highest-priority finding because it can indefinitely block the application during job registration.</p>
+<p><a href="./">View the validated Tracer investigation report</a></p>
+</main></body></html>

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď D · medium · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa D</a><a href="./#review">Posudek D</a></span></nav>
+<main><p class="label" lang="cs">Odpověď D · medium</p>
+<h1>Code review · dbader/schedule</h1>
+<p>I reviewed <a href="https://github.com/dbader/schedule/tree/82a43db1b938d8fdf60103bd41f329e06c8d3651">dbader/schedule</a> at commit <code>82a43db</code> and found <strong>20 code issues</strong>, plus one documentation discrepancy.</p>
+<p>Your friend’s claim is plausible. However, some of these are substantially more serious than others. I can&#39;t establish whether they&#39;re the same 20 your friend identified.</p>
+<p>All <strong>81 existing unit tests passed</strong> on Python 3.12. I reproduced the issues below using additional isolated tests.</p>
+<h2>🔴 High-impact bugs</h2>
+<p>All line numbers refer to <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py"><code>schedule/__init__.py</code></a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lines</th>
+<th>Bug</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">729–734</a></td>
+<td>Zero or negative intervals cause an infinite loop during job registration.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L119">99–101, 118–119</a></td>
+<td>A job canceled by another job can still execute in the same batch.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L143-L148">143–148, 466–468</a></td>
+<td><code>None</code> is accepted as a tag, but <code>clear(None)</code> deletes every job, including unrelated ones.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655-L663">655–663</a></td>
+<td>Calling <code>.do()</code> twice on the same job overwrites the original callback and registers the replacement twice.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L156-L160">156–160</a></td>
+<td>Cancellation can fail if a job argument raises an exception during string formatting, even with debug logging disabled.</td>
+</tr>
+</tbody></table>
+</div>
+<h3>Bug 1 — Infinite loop</h3>
+<pre><code class="language-python">import schedule
+
+schedule.every(0).seconds.do(print)
+</code></pre>
+<p>This hangs immediately. The problem is here:</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>When <code>period</code> is zero, <code>next_run</code> never advances. Negative intervals move it further into the past.</p>
+<h3>Bug 2 — Canceled jobs still execute</h3>
+<pre><code class="language-python">import schedule
+
+def first():
+    schedule.cancel_job(second)
+
+def surprise():
+    print(&quot;I should have been canceled!&quot;)
+
+schedule.every().second.do(first)
+second = schedule.every().second.do(surprise)
+
+schedule.run_all()
+</code></pre>
+<p>Actual output:</p>
+<pre><code class="language-text">I should have been canceled!
+</code></pre>
+<p>Both <code>run_all()</code> and <code>run_pending()</code> construct a collection of jobs before executing them. They don&#39;t check whether a job was subsequently removed.</p>
+<h3>Bug 4 — Duplicate registration</h3>
+<pre><code class="language-python">import schedule
+
+job = schedule.every().day
+job.do(print, &quot;First&quot;)
+job.do(print, &quot;Second&quot;)
+
+schedule.run_all()
+</code></pre>
+<p>Actual output:</p>
+<pre><code class="language-text">Second
+Second
+</code></pre>
+<p>The scheduler contains two references to the same mutable job object.</p>
+<h2>🟠 Timezone and daylight-saving bugs</h2>
+<p>These are particularly important because the library explicitly promises DST handling for timezone-aware <code>.at()</code> schedules.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lines</th>
+<th>Reproduced behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>6</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L765-L817">765–817</a></td>
+<td>A daily Berlin 02:30 job runs at 03:30 during spring-forward, then incorrectly schedules <strong>01:30</strong> the following day.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L717-L738">717–738</a></td>
+<td>A daily job executed late during the autumn clock change can run twice on the same calendar day.</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L736-L738">736–738, 802–816</a></td>
+<td>A minutely job can skip an entire hour when daylight saving ends.</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L742-L746">672, 742–746</a></td>
+<td>Converting scheduled timestamps to naive local datetimes loses the distinction between repeated hours, allowing premature execution.</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L204-L206">204–206</a></td>
+<td><code>idle_seconds()</code> calculates incorrect elapsed time across DST transitions.</td>
+</tr>
+</tbody></table>
+</div>
+<h3>Bug 6 — Incorrect execution after spring-forward</h3>
+<p>Consider this schedule:</p>
+<pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
+</code></pre>
+<p>I simulated the March 2023 clock change.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Expected execution</th>
+<th>Actual execution</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>March 26</td>
+<td>03:30</td>
+<td>03:30</td>
+</tr>
+<tr>
+<td>March 27</td>
+<td>02:30</td>
+<td><strong>01:30</strong></td>
+</tr>
+<tr>
+<td>March 27, additional execution</td>
+<td>None</td>
+<td><strong>02:30</strong></td>
+</tr>
+</tbody></table>
+</div>
+<p>The existing <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/test_schedule.py#L647-L664">DST test</a> misses this because it advances the simulated clock to the following day before calling <code>job.run()</code>.</p>
+<h3>Bug 8 — A missing hour</h3>
+<p>With a UTC host and this schedule:</p>
+<pre><code class="language-python">schedule.every().minute.at(&quot;:30&quot;, &quot;Europe/Berlin&quot;).do(job)
+</code></pre>
+<p>On October 29, 2023, at <code>00:59:45 UTC</code>:</p>
+<ul>
+<li>Expected next run — <code>01:00:30 UTC</code></li>
+<li>Actual next run — <code>02:00:30 UTC</code></li>
+</ul>
+<p>That&#39;s a 60-minute scheduling error.</p>
+<h2>🟡 Other functional and API bugs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lines</th>
+<th>Bug</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>11</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L657-L663">657–663</a></td>
+<td>A job whose first execution is already beyond its <code>.until()</code> deadline is registered anyway, producing misleading <code>next_run</code> and <code>idle_seconds()</code> values.</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605-L641">605–641</a></td>
+<td>A rejected <code>.until()</code> call leaves the invalid deadline installed on the job.</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L498-L516">498–516</a></td>
+<td>A rejected <code>.at()</code> call can silently change an existing job&#39;s timezone.</td>
+</tr>
+<tr>
+<td>14</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">118–120</a></td>
+<td><code>run_all(delay_seconds=10)</code> unnecessarily sleeps for another 10 seconds after the final job.</td>
+</tr>
+<tr>
+<td>15</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L644-L655">644–655</a></td>
+<td>Callbacks cannot receive a keyword argument named <code>job_func</code> through <code>.do()</code> because it collides with the method&#39;s own parameter.</td>
+</tr>
+<tr>
+<td>16</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L691-L698">691–698</a></td>
+<td>A job returning <code>CancelJob</code> is unnecessarily rescheduled before cancellation. An extreme interval can consequently cause an <code>OverflowError</code> and prevent cancellation.</td>
+</tr>
+</tbody></table>
+</div>
+<h3>Bug 12 — Failed validation corrupts the job</h3>
+<pre><code class="language-python">import schedule
+from datetime import timedelta
+
+job = schedule.every().hour.do(print, &quot;Hello&quot;)
+
+try:
+    job.until(timedelta(hours=-1))
+except schedule.ScheduleValueError:
+    pass
+
+schedule.run_all()
+</code></pre>
+<p>The invalid deadline raises the expected exception. However, the job retains that deadline and is subsequently canceled without executing.</p>
+<p>The underlying problem is that <code>.until()</code> modifies <code>self.cancel_after</code> before validating the supplied value.</p>
+<h2>🔵 Minor bugs and incorrect diagnostics</h2>
+<p>These are genuine, reproducible defects with lower operational impact.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lines</th>
+<th>Bug</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>17</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L317-L322">317–322</a></td>
+<td><code>repr(schedule.every())</code> raises <code>TypeError</code> because it attempts to slice a <code>None</code> unit.</td>
+</tr>
+<tr>
+<td>18</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L302-L309">302–309</a></td>
+<td>The representation of a randomized <code>.at()</code> job omits its upper interval limit.</td>
+</tr>
+<tr>
+<td>19</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L546-L549">546–549</a></td>
+<td>Invalid hours produce an error message containing an unformatted <code>{}</code> placeholder.</td>
+</tr>
+<tr>
+<td>20</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L709-L712">709–712</a></td>
+<td>The invalid randomized interval error describes the comparison backwards.</td>
+</tr>
+</tbody></table>
+</div>
+<p>For example, bug 20 is particularly easy to spot:</p>
+<pre><code class="language-python">schedule.every(10).to(5).seconds.do(print)
+</code></pre>
+<p>Actual exception:</p>
+<pre><code class="language-text">ScheduleError: `latest` is greater than `interval`
+</code></pre>
+<p>But <code>5</code> is <strong>less than</strong> <code>10</code>.</p>
+<h2>Bonus — Incorrect documentation</h2>
+<p>The <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L32-L34">examples documentation</a> says:</p>
+<pre><code class="language-python"># If current time is 02:00, first execution is at 06:20:30
+schedule.every(5).hours.at(&quot;20:30&quot;).do(job)
+</code></pre>
+<p>The implementation actually schedules the first execution at <strong>07:20:30</strong>. I verified this with a simulated clock. I have excluded this discrepancy from the 20 code issues.</p>
+<h2>Summary</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th align="right">Findings</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>High-impact bugs</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td>Timezone and DST bugs</td>
+<td align="right">5</td>
+</tr>
+<tr>
+<td>Other functional and API issues</td>
+<td align="right">6</td>
+</tr>
+<tr>
+<td>Minor diagnostic defects</td>
+<td align="right">4</td>
+</tr>
+<tr>
+<td><strong>Total code issues</strong></td>
+<td align="right"><strong>20</strong></td>
+</tr>
+<tr>
+<td>Additional documentation discrepancy</td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+</div>
+<p>I&#39;d prioritize bugs <strong>1, 2, 3, 6, 7 and 9</strong> because they can hang an application, delete unrelated jobs, or cause tasks to execute at unintended times.</p>
+<p>Some findings involve unusual inputs or related underlying causes, so I wouldn&#39;t characterize all 20 as independent production-critical bugs.</p>
+<p>The checkout remains unchanged.</p>
+<p><a href="./">View the complete investigation trace and evidence</a></p>
+</main></body></html>

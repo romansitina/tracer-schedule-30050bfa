@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď C · low · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa C</a><a href="./#review">Posudek C</a></span></nav>
+<main><p class="label" lang="cs">Odpověď C · low</p>
+<h1>Code review · dbader/schedule</h1>
+<p>I found <strong>four reproducible bugs</strong> in the current <code>schedule</code> code. The first is particularly serious because it can freeze your application.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Bug</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>High</td>
+<td>Zero interval causes an infinite loop</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Lines 729–734</a></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Cancelled jobs can still execute</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L101">Lines 99–101</a></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Timezone-aware deadlines crash</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L638">Line 638</a></td>
+</tr>
+<tr>
+<td>Low</td>
+<td><code>run_all()</code> sleeps unnecessarily after the last job</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">Lines 118–120</a></td>
+</tr>
+</tbody></table>
+</div>
+<h3>1. Zero interval freezes the scheduler</h3>
+<pre><code class="language-python">schedule.every(0).seconds.do(print)
+</code></pre>
+<p>Registration never returns. The problem is this loop:</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>When <code>period</code> is zero, <code>next_run</code> never advances.</p>
+<p><strong>Suggested fix:</strong> Reject nonpositive intervals before calculating the next execution time.</p>
+<h3>2. Cancelled jobs can still execute</h3>
+<pre><code class="language-python">import schedule
+import time
+
+def first():
+    schedule.cancel_job(second_job)
+
+def second():
+    print(&quot;I should have been cancelled!&quot;)
+
+schedule.every().second.do(first)
+second_job = schedule.every().second.do(second)
+
+time.sleep(2)
+schedule.run_pending()
+</code></pre>
+<p>Despite the cancellation, <code>second()</code> executes.</p>
+<p><code>run_pending()</code> builds a sorted snapshot of runnable jobs before executing them. Removing a job from the scheduler leaves it in that snapshot.</p>
+<p><strong>Suggested fix:</strong> Check whether each job is still registered before executing it.</p>
+<h3>3. Timezone-aware deadlines crash</h3>
+<pre><code class="language-python">from datetime import datetime, timedelta, timezone
+
+deadline = datetime.now(timezone.utc) + timedelta(days=1)
+schedule.every().minute.until(deadline).do(print)
+</code></pre>
+<p>This raises:</p>
+<pre><code class="language-text">TypeError: can&#39;t compare offset-naive and offset-aware datetimes
+</code></pre>
+<p>The implementation compares the supplied timezone-aware deadline against a timezone-naive <code>datetime.now()</code>.</p>
+<p><strong>Suggested fix:</strong> Normalize deadlines consistently before comparing them.</p>
+<h3>4. <code>run_all()</code> waits after the final job</h3>
+<pre><code class="language-python">schedule.every().day.do(print, &quot;Done&quot;)
+schedule.run_all(delay_seconds=10)
+</code></pre>
+<p>Even with just one job, the scheduler waits ten seconds before returning. The documentation describes the delay as occurring <strong>between jobs</strong>.</p>
+<p><strong>Suggested fix:</strong> Sleep only when another job remains.</p>
+<h3>Verification</h3>
+<p>I reproduced all four behaviors using the current checkout and ran its existing test suite.</p>
+<ul>
+<li><strong>40 tests passed</strong></li>
+<li><strong>41 tests skipped</strong></li>
+<li><strong>0 failures</strong></li>
+</ul>
+<p>The skipped tests limit coverage, so I wouldn&#39;t claim these are all the bugs. The repository was left unchanged.</p>
+<p><a href="./">View the investigation report</a></p>
+</main></body></html>

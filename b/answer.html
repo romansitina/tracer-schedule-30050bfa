@@ -1,11 +1,57 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Odpověď B · Předepsaný postup · Tracer</title><style>
-:root{color:#162e33;background:#f6f8f6;-webkit-text-size-adjust:100%;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{max-width:900px;margin:0 auto;padding:18px 24px 60px}a{color:#006e62;text-underline-offset:3px}nav{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;gap:12px;padding:4px 0 16px;font-weight:600}nav span{display:flex;gap:18px}main{background:white;border:1px solid #d5e0dc;border-radius:16px;padding:clamp(16px,4vw,36px);overflow-wrap:anywhere}p{margin:12px 0}h1,h2,h3{line-height:1.23;letter-spacing:-.02em}h1{font-size:clamp(26px,4vw,34px);margin-top:8px}h2{font-size:23px;margin-top:30px}h3{font-size:20px;margin-top:26px}hr{border:none;border-top:1px solid #d5e0dc;margin:25px 0}code{font:0.91em ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf5f2;padding:1px 3px;border-radius:4px}pre{padding:16px;background:#153537;color:#f5fbf9;border-radius:9px;font-size:15px;overflow-x:auto;line-height:1.4}pre code{color:inherit;background:none;padding:0;white-space:pre}table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px solid #dde7e3;text-align:left;vertical-align:top;padding:9px 7px}th{background:#e8f6f1}li{margin:5px 0}ul,ol{padding-left:22px}.eyebrow{font-weight:650;font-size:14px;color:#07695e;margin-top:0}a:focus-visible{outline:3px solid #ce8c21;outline-offset:3px}@media(max-width:600px){body{padding:12px 10px 24px}main{padding:13px 14px}nav{font-size:14px;padding:4px 6px 12px}nav span{gap:12px}pre{font-size:14px;padding:12px}table{font-size:13px}th,td{padding:7px 4px}h2{font-size:21px}}
-</style></head><body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa B</a><a href="./#review">Posudek B</a></span></nav><main><p class="eyebrow" lang="cs">Odpověď B · Předepsaný postup</p><h1>Functional code review — <code>dbader/schedule</code></h1>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď B · medium · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa B</a><a href="./#review">Posudek B</a></span></nav>
+<main><p class="label" lang="cs">Odpověď B · medium</p>
+<h1>Functional code review — <code>dbader/schedule</code></h1>
 <p>Reviewed commit <code>82a43db1b938d8fdf60103bd41f329e06c8d3651</code> using the current source, documentation and tests.</p>
 <p><strong>All 81 existing tests passed</strong> under Python 3.12.16 with <code>pytz</code> installed. I nevertheless reproduced <strong>12 functional issues</strong>, including scheduling hangs, duplicate executions and incorrect daylight saving time calculations.</p>
 <p>The checkout remains unchanged.</p>
 <h2>Findings summary</h2>
-<table>
+<div class="scroll"><table>
 <thead>
 <tr>
 <th>#</th>
@@ -74,6 +120,7 @@
 <td>Documented multi-hour scheduling example produces a different result</td>
 </tr>
 </tbody></table>
+</div>
 <p>The reproductions below use the repository&#39;s own <code>mock_datetime</code> helper where a controlled clock is needed. From the workspace, run Python with <code>PYTHONPATH=repo</code> and use these imports.</p>
 <pre><code class="language-python">import schedule
 from test_schedule import mock_datetime
@@ -193,7 +240,7 @@ s.run_all()
 4800.0
 </code></pre>
 <p>Only 20 real minutes remain until execution because Berlin skips an hour.</p>
-<table>
+<div class="scroll"><table>
 <thead>
 <tr>
 <th>Measurement</th>
@@ -213,6 +260,7 @@ s.run_all()
 <td align="right">3,600</td>
 </tr>
 </tbody></table>
+</div>
 <p>Applications following the <code>idle_seconds()</code> sleep example in <code>docs/examples.rst</code> can wake up an hour late.</p>
 <p><strong>Recommendation:</strong> Calculate elapsed time between absolute instants for timezone-aware jobs.</p>
 <h3>6. Rejected deadlines corrupt existing jobs</h3>
@@ -387,7 +435,7 @@ with patch(&quot;schedule.time.sleep&quot;) as sleep:
 <p>The invalid-hour error at lines 547–549 also contains an unformatted <code>{}</code> placeholder.</p>
 <h2>Test coverage assessment</h2>
 <p>The existing suite covers many individual scheduling features, including timezone conversion, random intervals, tagging, deadlines and decorators. The largest gaps appear when these features interact or when an existing job changes state.</p>
-<table>
+<div class="scroll"><table>
 <thead>
 <tr>
 <th>Coverage gap</th>
@@ -435,6 +483,7 @@ with patch(&quot;schedule.time.sleep&quot;) as sleep:
 <td>Cancel jobs containing arguments that cannot be formatted</td>
 </tr>
 </tbody></table>
+</div>
 <p>I also confirmed that ordinary callback exceptions propagate as documented. I excluded that behavior from the bug findings.</p>
 <h2>Recommended priority</h2>
 <ol>

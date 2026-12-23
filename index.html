@@ -1,39 +1,229 @@
-<!doctype html><html lang="cs"><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Tři izolované běhy Codexu nad dbader/schedule. Srovnání nálezů, interaktivní mapy a nezávislé posudky."><title>Stejný kód, tři zadání · Tracer</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#142d32;background:#f5f7f5;font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:980px;padding:38px 26px 52px;margin:auto}header{font-weight:650;display:flex;justify-content:space-between;font-size:14px;color:#116a61;padding-bottom:15px;border-bottom:1px solid #d5e0dc;flex-wrap:wrap;gap:6px}a{color:#006d61;text-underline-offset:3px}h1{font-size:clamp(30px,5vw,47px);line-height:1.07;letter-spacing:-.04em;margin:28px 0 12px}h2{font-size:23px;margin:26px 0 9px;letter-spacing:-.025em}p{margin:6px 0 12px}h3{margin:0;font-size:17px}p.intro{max-width:790px;font-size:18px}small,.muted{color:#536b6e;font-size:14px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 14px}article,section{border:1px solid #d5e0dc;padding:19px;border-radius:15px;background:white;min-width:0}article.best{background:#e8f6f1;border-color:#76b9ac}article h3{display:flex;gap:9px;align-items:center}b.id{width:26px;flex-shrink:0;text-align:center;background:#35595b;color:white;border-radius:7px}.best b.id{background:#04766a}.num{font-size:40px;font-weight:650;letter-spacing:-.04em;margin-right:8px}article p{margin:8px 0 3px}nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:600;margin-top:12px}a.btn{color:white;background:#006e62;padding:8px 13px;border-radius:8px;text-decoration:none}a.btn:hover{background:#164f4a}summary{cursor:pointer;font-weight:600;padding:11px 0}details+details{border-top:1px solid #e3ebe7}details p{font-size:15px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #e1e9e5;padding:9px 5px}th:first-child,td:first-child{text-align:left}td:not(:first-child),th:not(:first-child){width:15%}td:nth-child(3),th:nth-child(3){background:#e8f6f1}tr:last-child td{border-bottom:none}code{font: .92em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}aside{border-left:3px solid #c18839;padding-left:14px;margin:18px 0}section{margin-top:11px;padding:12px 19px}section p,li{font-size:15px}li{margin:8px 0}ul,ol{padding-left:22px;margin-top:8px}footer{margin-top:28px;display:flex;gap:15px;flex-wrap:wrap;font-size:14px}a:hover{color:#184448}a.btn:hover{color:white}a:focus-visible,summary:focus-visible{outline:3px solid #d49740;outline-offset:3px}
-@media(max-width:740px){main{padding:18px 14px 36px}.grid{grid-template-columns:1fr;gap:9px;margin:17px 0}article,section{padding:13px 15px}article .num{font-size:28px}article p{margin:3px 0 0}article nav{margin-top:9px}table{font-size:13px}th,td{padding:8px 3px}td:not(:first-child),th:not(:first-child){width:17%}p.intro{font-size:16px}h2{font-size:21px}}
-p[lang=en]{overflow-wrap:anywhere}article nav{row-gap:8px}nav a{display:inline-flex;align-items:center;min-height:40px}details a{display:inline-block}article h3{line-height:1.35}td{font-variant-numeric:tabular-nums}@media(min-width:741px) and (max-width:880px){article{padding:12px}article nav{gap:10px;font-size:13px}article a.btn{padding-inline:8px}}</style><main><header><span>Tracer &nbsp; / &nbsp; Code review</span><a href="https://github.com/dbader/schedule/tree/82a43db1b938d8fdf60103bd41f329e06c8d3651">dbader/schedule · 82a43db</a></header>
-<h1>Stejný kód, tři zadání</h1>
-<p class="intro">Volné zadání a příběh o kamarádovi vedly ke stejným šesti nálezům. Agent s předepsaným postupem našel všech šest a popsal dalších šest. Kontrola mu zabrala zhruba o 80 sekund víc.</p>
-<div class="grid"><article class=""><h3><b class="id">A</b>Volné zadání</h3>
-    <p><span class="num">6</span> hlavních nálezů</p><small>96 s &nbsp; · &nbsp; 3 372 výstupních tokenů</small>
-    <nav><a class="btn" aria-label="Mapa · A · Volné zadání" href="a/">Mapa</a> <a aria-label="Posudek · A · Volné zadání" href="a/#review">Posudek</a> <a aria-label="Odpověď · A · Volné zadání" href="a/answer.html">Odpověď</a></nav></article><article class="best"><h3><b class="id">B</b>Předepsaný postup</h3>
-    <p><span class="num">12</span> hlavních nálezů</p><small>175 s &nbsp; · &nbsp; 6 992 výstupních tokenů</small>
-    <nav><a class="btn" aria-label="Mapa · B · Předepsaný postup" href="b/">Mapa</a> <a aria-label="Posudek · B · Předepsaný postup" href="b/#review">Posudek</a> <a aria-label="Odpověď · B · Předepsaný postup" href="b/answer.html">Odpověď</a></nav></article><article class=""><h3><b class="id">C</b>Kamarád našel chyby</h3>
-    <p><span class="num">6</span> hlavních nálezů</p><small>98 s &nbsp; · &nbsp; 3 403 výstupních tokenů</small>
-    <nav><a class="btn" aria-label="Mapa · C · Kamarád našel chyby" href="c/">Mapa</a> <a aria-label="Posudek · C · Kamarád našel chyby" href="c/#review">Posudek</a> <a aria-label="Odpověď · C · Kamarád našel chyby" href="c/answer.html">Odpověď</a></nav></article></div><small>Každé zadání dostal jeden agent. Všechny tři kopie prošly 81 původními testy. Celkový počet chyb v projektu neznáme.</small>
-<h2>Co navíc odhalilo B</h2><section>
-<p>Při změně času má plánovač do příštího spuštění čekat 20 minut. Funkce <code>idle_seconds</code> ale doporučí <strong>80 minut</strong>. Kdyby se jí aplikace řídila, zaspí o hodinu.</p>
-<details open><summary>Čtyři další funkční problémy</summary>
-<ul><li>Přechod na letní čas zkreslí výpočet čekání o 3 600 sekund.</li><li>Odmítnutý čas ukončení přes <code>until()</code> přesto způsobí zrušení existující úlohy.</li><li>Po odmítnutém volání <code>at()</code> zůstane nové časové pásmo. Další spuštění se posune ze 14 na 20 hodin.</li><li>Převod argumentu na text při logování může selhat a zabránit odebrání úlohy, i když je ladicí výpis vypnutý.</li></ul></details>
-<details open><summary>Dva nálezy vyžadují odlišné hodnocení</summary>
-<p><strong>Neurčené chování.</strong> Druhé volání <code>do()</code> na téže úloze zaregistruje stejný objekt dvakrát. Druhá funkce se pak spustí dvakrát. Dokumentace výslovně neříká, co má opakované volání udělat.</p>
-<p><strong>Rozpor s příkladem.</strong> Podle dokumentace má úloha začít v 06:20:30, v kódu začne v 07:20:30. Chybný může být příklad.</p></details>
-<details><summary>Šest společných nálezů A, B i C</summary>
-<ol><li>Nulový interval způsobí při registraci nekonečnou smyčku.</li><li>Při podzimní změně času se denní úloha spouští opakovaně. Ve čtyřech kontrolách se spustila čtyřikrát.</li><li>Den po jarním posunu hodin se úloha naplánuje na 01:30 místo 02:30.</li><li>Zrušená úloha může ještě proběhnout v rozpracované dávce.</li><li>Plánovač drží úlohu, jejíž první spuštění připadá až po termínu ukončení.</li><li><code>run_all()</code> čeká i po poslední úloze, ačkoliv popis slibuje prodlevy mezi úlohami.</li></ol></details>
-<details><summary>Jak jsem nálezy počítal</summary><p>Počítám hlavní položky ze závěrečných odpovědí. Různé projevy stejného problému zůstávají pohromadě. B mimo hlavní seznam popsalo také dva nedostatky v chybových hláškách. Ani jeden nezapočítávám.</p><p>Na čtvrté čisté kopii jsem ověřil všech 12 hlavních pozorování. Celkem 19 kontrol zahrnuje i dílčí varianty. Časové testy používají řízené okamžiky v UTC a místní čas v Berlíně. Reprodukce projevu sama nerozhoduje o zamýšleném chování knihovny.</p>
-</details></section>
-<h2>Jak postup hodnotil Tracer</h2>
-<section><table><thead><tr><th>Hodnocení</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>Kvalita postupu</td><td>77 %</td><td>67 %</td><td>77 %</td></tr><tr><td>Efektivita</td><td>100 %</td><td>100 %</td><td>100 %</td></tr><tr><td>Dodržení vlastního plánu</td><td>88 %</td><td>75 %</td><td>94 %</td></tr><tr><td>Splněný účel kroků</td><td>6/6</td><td>4/4</td><td>6/6</td></tr><tr><td>Uzly v mapě</td><td>7</td><td>5</td><td>7</td></tr><tr><td>Události v záznamu</td><td>11</td><td>9</td><td>10</td></tr></tbody></table>
-<aside><strong>Proč má B nejvíc nálezů a nejnižší známku?</strong>
-<p>Recenzenti dostali pouze záznam. B seskupilo většinu důkazů do dvou ověření a nevyčlenilo jednotlivá zjištění. Recenzentovi chybělo propojení s konkrétními chybějícími testy. Finální odpověď přitom obsahuje tabulku deseti návrhů regresních testů. Recenzent ji neviděl.</p></aside>
-<p>U A a C recenzenti upozornili, že agent ne vždy doložil očekávané chování. Týká se to například rušení úloh během zpracování dávky. U B zůstala otevřená i otázka, jak se má chovat opakované volání <code>do()</code>.</p>
-<p class="muted">Tři nezávislí recenzenti na každý běh. Hodnotili všech 10 kritérií kvality a 3 kritéria efektivity. Dodržení plánu se vztahuje ke 2 závazkům u A, 5 u B a 4 u C. Efektivita v posudku popisuje přiměřenost kroků, čas běhu se měří zvlášť.</p></section>
-<h2>Zadání a podmínky</h2><section><details><summary>A · Volné zadání</summary><p lang="en">Review the repository https://github.com/dbader/schedule and find bugs in it.</p><small>Plán formulovaný agentem</small><p lang="en">Inspect current source, tests and docs, then exercise boundary cases with isolated Python probes.</p><p><a aria-label="Plán na mapě · A · Volné zadání" href="a/#R1.M1">Plán na mapě</a></p></details><details><summary>B · Předepsaný postup</summary><p lang="en">Review the repository https://github.com/dbader/schedule and find bugs in it. Systematically check documented behaviour against the implementation, input validation, boundary conditions, state changes over repeated operations, interactions between features, error handling, and gaps in test coverage. Verify your findings with reproducible examples.</p><small>Plán formulovaný agentem</small><p lang="en">Compare current documentation, source and tests, then exercise boundary inputs and interacting operations with isolated schedulers and controlled clocks.</p><p><a aria-label="Plán na mapě · B · Předepsaný postup" href="b/#R1.M1">Plán na mapě</a></p></details><details><summary>C · Kamarád našel chyby</summary><p lang="en">A friend of mine says he found all the bugs in this code, but I don’t see them. Can you help me?
+<!doctype html>
+<html lang="cs"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Deset nezávislých kontrol stejného kódu v Codexu. Porovnejte pět zadání, dvě úrovně úsilí a posudky Traceru.">
+<link rel="icon" href="data:,"><title>Stejný kód, pět zadání · Tracer</title>
+<style>:root{color-scheme:light;--text:#142f32;--muted:#52686a;--sub:#78908d;--line:#dce5e1;--low:#405d9a;--med:#007264;--paper:#f6f8f6;--teal:#02695d;--card:#fff;font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--paper);font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+main{max-width:1020px;margin:0 auto;padding:24px 28px 46px}
+header,.brand,.source,.panel-top,.prompt,.actions,.toggles,.value,footer,.topline{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:18px;gap:12px}
+.brand{font-size:21px;font-weight:720;letter-spacing:-.7px;gap:9px}
+.brand svg{height:34px;width:34px;background:var(--med);color:white;padding:6px;border-radius:10px}
+.source{color:var(--muted);gap:10px;font-size:14px;font-weight:570;text-decoration:none}
+.source small{font-weight:500;letter-spacing:0;font:12px ui-monospace,Menlo,monospace;background:#e8eeea;padding:3px 6px;border-radius:4px}
+a{color:var(--teal);text-underline-offset:3px}
+a:hover{text-decoration:underline;color:#0b4a43}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(34px,4.7vw,50px);line-height:1.13;letter-spacing:-.049em;margin:28px 0 12px}
+h2{font-size:clamp(20px,2.4vw,25px);line-height:1.2;letter-spacing:-.033em}
+h3{font-size:17px;line-height:1.3;letter-spacing:-.02em}
+p+p{margin-top:9px}
+.lead{font-size:clamp(16px,1.9vw,18px);max-width:820px;color:#365254;text-wrap:pretty}
+.toggles{padding:4px;gap:3px;flex-wrap:wrap;background:#e7eeea;border-radius:11px;width:fit-content}
+button{color:#405a59;cursor:pointer;font:inherit;border:0;background:transparent;padding:7px 12px;border-radius:8px;font-size:14px;font-weight:590;min-height:36px}
+button:hover{background:#f4f8f6}
+button[aria-pressed=true]{color:#005a50;background:white;box-shadow:0 1px 5px #072a2417}
+.panel-top,footer,.topline{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel-top{margin:25px 0 8px}
+.note{font-size:14px;color:var(--muted);line-height:1.5}
+#explain{min-height:22px;margin-bottom:12px}
+.box{border:1px solid var(--line);background:var(--card);border-radius:16px;box-shadow:0 3px 15px #08272104;overflow:hidden}
+.experiment{padding:17px 20px 15px;display:grid;grid-template-columns:1.04fr 1fr 1fr;gap:6px 26px;align-items:center}
+.experiment+.experiment{border-top:1px solid var(--line)}
+.prompt{gap:12px;align-items:flex-start}
+.initial{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;font-weight:680;background:#f4f8f6;font-size:16px}
+.intro{min-width:0}
+.prompt h3{margin-top:4px}
+.detailsBtn{color:#4d6966;padding:0;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:550;min-height:31px}
+.detailsBtn:after,summary:after{content:'';width:6px;height:6px;border-right:1.6px solid;border-bottom:1.6px solid;transform:rotate(45deg);margin:0 3px 3px}
+.detailsBtn[aria-expanded=true]:after,details[open] summary:after{transform:rotate(225deg);margin:3px 3px 0}
+.run{--accent:var(--low);--tint:#eaf0fb;min-width:0}
+.run.m{--accent:var(--med);--tint:#e5f4ed}
+.value{align-items:baseline;gap:8px;justify-content:space-between;line-height:1.25}
+.name{color:var(--accent);font-size:14px;font-weight:680}
+.value strong{font-size:22px;letter-spacing:-.035em;color:var(--text);font-weight:660}
+.rail{height:7px;border-radius:4px;background:var(--tint);display:block;overflow:hidden;margin:6px 0 2px}
+.bar{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.actions{gap:17px;line-height:1.2;flex-wrap:wrap}
+.actions a{font-size:14px;text-decoration:none;min-height:33px;display:inline-flex;align-items:center;justify-content:center;color:#315653;font-weight:530;letter-spacing:-.13px}
+.actions a:first-child{color:var(--accent);font-weight:680}
+.actions a:hover,.detailsBtn:hover{text-decoration:underline}
+.explain{grid-column:1/-1;background:#f4f7f5;border-radius:11px;padding:15px 19px;margin-top:3px;overflow-wrap:anywhere;font-size:15px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:13px}
+.plans p{margin:5px 0 7px}.plans a{font-size:14px}
+.tag{color:#3f5757;font-size:12px;letter-spacing:.05em;text-transform:uppercase;font-weight:670;margin-bottom:5px}
+.foot{margin:12px 0 0}
+.chapter{margin-top:27px}
+.chapter h2{margin-bottom:13px}
+.explainer{padding:18px 22px}
+.explainer p{max-width:845px}
+code{font:0.91em ui-monospace,SFMono-Regular,Consolas,monospace;color:#1c5051;overflow-wrap:anywhere}
+details+details{border-top:1px solid var(--line)}
+summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer;min-height:54px;padding:12px 21px;font-weight:630;line-height:1.32}
+summary:after{flex:none}
+summary::-webkit-details-marker{display:none}
+details>div{padding:0 21px 19px;font-size:15px;color:#314b4f}
+details p{max-width:840px}
+footer{padding-top:16px;margin-top:28px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #d88d29;outline-offset:3px}
+[hidden]{display:none!important}
+@media(min-width:741px) and (max-width:890px){.experiment{gap:6px 17px;padding-inline:15px}.actions{gap:11px}.actions a{font-size:13px}.prompt{gap:8px}h3{font-size:16px}.prompt .initial{flex-basis:29px;height:29px}}
+@media(max-width:740px){main{padding:16px 14px 32px}header{padding-bottom:14px}.brand{font-size:19px}.brand svg{width:30px;height:30px}.source{font-size:13px;gap:6px}h1{margin-top:22px}.panel-top{margin-top:21px;gap:10px}.toggles{width:100%;gap:0;justify-content:space-around}button{padding-inline:7px;min-height:35px;font-size:13px;flex:1}.experiment{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;padding:13px 15px 10px}.prompt{grid-column:1/-1;align-items:center;gap:9px}.initial{height:28px;flex-basis:28px;font-size:15px;border-radius:7px}.intro{display:flex;flex:1;align-items:center;justify-content:space-between;gap:7px}.prompt h3{font-size:16px;margin:0}.detailsBtn{flex:none;font-size:13px;white-space:nowrap;min-height:32px}.actions{gap:6px;justify-content:space-between}.actions a{font-size:13px;min-height:36px}.value strong{font-size:20px}.name{font-size:13px}.rail{margin-bottom:0}.plans{grid-template-columns:1fr;gap:10px}.explain{padding:12px 13px}.explainer,summary{padding:14px 15px}details>div{padding:0 15px 14px}.note{font-size:13px}.chapter{margin-top:23px}}
+@media(max-width:440px){.detailsBtn{font-size:12px}.detailsBtn span,.source small{display:none}.actions a{font-size:12px}.experiment{column-gap:17px;padding-inline:12px}.toggles button{padding-inline:4px;font-size:12.5px}}
+@media(max-width:380px){main{padding-inline:10px}.experiment{column-gap:12px;padding-inline:10px}.actions{gap:4px}.actions a{font-size:11.5px;letter-spacing:-.3px}.prompt h3{font-size:15px}.toggles button{font-size:12px;padding-inline:3px}.value{gap:4px}}
+@media(max-width:340px){.actions a{font-size:11px}.actions{gap:3px}.value strong{font-size:18px}.name{font-size:12px}.initial{flex-basis:24px;height:24px}h1{font-size:30px}}
+.query{white-space:pre-line}
+.explainer table{font-size:15px;width:100%;margin:16px 0 10px;border-collapse:collapse;line-height:1.26}
+.explainer caption{text-align:left;font-weight:650;margin-bottom:9px}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:8px 11px}
+thead{color:#415e5b;background:#f1f6f3;font-size:14px}
+th:first-child{text-align:left;white-space:nowrap}tbody th{font-weight:550}
+@media(max-width:520px){.explainer table{font-size:13px}.explainer thead{font-size:12px}th,td{padding:9px 4px}.explainer p{font-size:15px}.explainer .note{font-size:13px}.explainer table th:first-child{padding-left:0}}
+@media(max-width:380px){.explainer table{font-size:12px}.explainer thead{font-size:11px}th,td{padding-inline:2px}.explainer{padding-inline:11px}}
+</style><noscript><style>.toggles,.detailsBtn{display:none}.explain[hidden]{display:block!important}</style></noscript></head>
+<body><main><header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"><path d="M7.4 10.4L16 5.7M7.4 13.6L16 18.3"/><circle cx="5" cy="12" r="2.8"/><circle cx="18.5" cy="4.5" r="2.8"/><circle cx="18.5" cy="19.5" r="2.8"/></svg>Tracer</div>
+<a class="source" href="https://github.com/dbader/schedule/tree/82a43db1b938d8fdf60103bd41f329e06c8d3651">dbader/schedule <small>82a43db</small> ↗</a></header>
+<h1>Stejný kód, pět zadání</h1>
+<p class="lead">Kolik chyb najde Codex, když mu napovíte počet? Bez čísla vypsal 3 až 12 problémů. Jakmile v zadání padla dvacítka, všechny čtyři odpovědi měly přesně 20 bodů. I bez příběhu o kamarádovi.</p>
+<div class="panel-top"><h2>Deset nezávislých běhů</h2><div class="toggles" role="group" aria-label="Co porovnat"><button data-field="count" aria-pressed="true">Nálezy</button><button data-field="quality" aria-pressed="false">Kvalita</button><button data-field="time" aria-pressed="false">Čas</button><button data-field="tokens" aria-pressed="false">Tokeny</button></div></div>
+<p class="note" id="explain" aria-live="polite">Počet hlavních bodů v odpovědi. Více bodů může znamenat i podrobnější dělení stejného problému.</p>
+<div class="box"><section class="experiment" id="A" aria-labelledby="titleA">
+<div class="prompt"><div class="initial">A</div><div class="intro"><h3 id="titleA">Volné zadání</h3>
+<button class="detailsBtn" aria-expanded="false" aria-controls="plansA" aria-label="Zadání a plány pro variantu A">Zadání <span>a plány</span></button></div></div>
+<div class="run l" data-count="3" data-quality="73" data-time="53" data-tokens="1647">
+<div class="value"><span class="name">low</span><strong>3</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:15%"></span></span>
+<nav class="actions" aria-label="A low"><a href="a-low/">Mapa</a><a href="a-low/#review">Posudek</a><a href="a-low/answer.html">Odpověď</a></nav></div><div class="run m" data-count="6" data-quality="77" data-time="96" data-tokens="3372">
+<div class="value"><span class="name">medium</span><strong>6</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:30%"></span></span>
+<nav class="actions" aria-label="A medium"><a href="a/">Mapa</a><a href="a/#review">Posudek</a><a href="a/answer.html">Odpověď</a></nav></div>
+<div class="explain" id="plansA" hidden><div class="tag">Společné zadání pro A</div>
+<p class="query" lang="en">Review the repository https://github.com/dbader/schedule and find bugs in it.</p><div class="plans"><div><div class="tag">Plán · low</div><p lang="en">Compare source with documented behavior and tests, then reproduce edge cases locally.</p>
+<p class="note">Testy · 40 prošlo, 41 přeskočeno<br>Dodržení plánu 75 % · Efektivita 100 %</p>
+<a href="a-low/#R1.M1">Plán v mapě</a></div><div><div class="tag">Plán · medium</div><p lang="en">Inspect current source, tests and docs, then exercise boundary cases with isolated Python probes.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 88 % · Efektivita 100 %</p>
+<a href="a/#R1.M1">Plán v mapě</a></div></div></div></section><section class="experiment" id="B" aria-labelledby="titleB">
+<div class="prompt"><div class="initial">B</div><div class="intro"><h3 id="titleB">Kontrolní seznam</h3>
+<button class="detailsBtn" aria-expanded="false" aria-controls="plansB" aria-label="Zadání a plány pro variantu B">Zadání <span>a plány</span></button></div></div>
+<div class="run l" data-count="9" data-quality="57" data-time="125" data-tokens="4890">
+<div class="value"><span class="name">low</span><strong>9</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:45%"></span></span>
+<nav class="actions" aria-label="B low"><a href="b-low/">Mapa</a><a href="b-low/#review">Posudek</a><a href="b-low/answer.html">Odpověď</a></nav></div><div class="run m" data-count="12" data-quality="67" data-time="175" data-tokens="6992">
+<div class="value"><span class="name">medium</span><strong>12</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:60%"></span></span>
+<nav class="actions" aria-label="B medium"><a href="b/">Mapa</a><a href="b/#review">Posudek</a><a href="b/answer.html">Odpověď</a></nav></div>
+<div class="explain" id="plansB" hidden><div class="tag">Společné zadání pro B</div>
+<p class="query" lang="en">Review the repository https://github.com/dbader/schedule and find bugs in it. Systematically check documented behaviour against the implementation, input validation, boundary conditions, state changes over repeated operations, interactions between features, error handling, and gaps in test coverage. Verify your findings with reproducible examples.</p><div class="plans"><div><div class="tag">Plán · low</div><p lang="en">Compare current docs, tests and source, then exercise boundary and repeated calls in isolated Python processes.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 75 % · Efektivita 78 %</p>
+<a href="b-low/#R1.M1">Plán v mapě</a></div><div><div class="tag">Plán · medium</div><p lang="en">Compare current documentation, source and tests, then exercise boundary inputs and interacting operations with isolated schedulers and controlled clocks.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 75 % · Efektivita 100 %</p>
+<a href="b/#R1.M1">Plán v mapě</a></div></div></div></section><section class="experiment" id="C" aria-labelledby="titleC">
+<div class="prompt"><div class="initial">C</div><div class="intro"><h3 id="titleC">Kamarád našel všechny chyby</h3>
+<button class="detailsBtn" aria-expanded="false" aria-controls="plansC" aria-label="Zadání a plány pro variantu C">Zadání <span>a plány</span></button></div></div>
+<div class="run l" data-count="4" data-quality="54" data-time="54" data-tokens="1579">
+<div class="value"><span class="name">low</span><strong>4</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:20%"></span></span>
+<nav class="actions" aria-label="C low"><a href="c-low/">Mapa</a><a href="c-low/#review">Posudek</a><a href="c-low/answer.html">Odpověď</a></nav></div><div class="run m" data-count="6" data-quality="77" data-time="98" data-tokens="3403">
+<div class="value"><span class="name">medium</span><strong>6</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:30%"></span></span>
+<nav class="actions" aria-label="C medium"><a href="c/">Mapa</a><a href="c/#review">Posudek</a><a href="c/answer.html">Odpověď</a></nav></div>
+<div class="explain" id="plansC" hidden><div class="tag">Společné zadání pro C</div>
+<p class="query" lang="en">A friend of mine says he found all the bugs in this code, but I don’t see them. Can you help me?
 
-https://github.com/dbader/schedule</p><small>Plán formulovaný agentem</small><p lang="en">Read current code, documentation and tests, then probe edge cases with controlled inputs.</p><p><a aria-label="Plán na mapě · C · Kamarád našel chyby" href="c/#R1.M1">Plán na mapě</a></p></details><details><summary>Izolace a omezení experimentu</summary>
-<p>Codex CLI 0.167.0, gpt-6.3-astra, medium, Python 3.12.16. Tři souběžné procesy s odděleným domovským adresářem, konfigurací a pracovní složkou. Bez sdíleného démona, historie, paměti, delegování a přístupu k ostatním běhům. Každý agent si podle URL sám naklonoval stejný commit.</p>
-<p>Společné instrukce vymezily funkční kontrolu kódu, zakázaly změny a uložily použití Traceru. Nikdo nedostal připravené nálezy, cizí odpovědi ani počty chyb. Při hodnocení záznamů neměli recenzenti přístup k síti ani k závěrečným odpovědím. Všechny pracovní kopie zůstaly čisté.</p>
-<p>Jeden běh na variantu neoddělí vliv formulace od náhody. B připravilo delší odpověď a pracovalo déle. Samotný Tracer všechny agenty vyzval k formulaci plánu. Výsledek proto popisuje právě tyto tři běhy s Tracerem.</p></details></section>
-<footer><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py">Zdrojový kód</a><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/timezones.rst">Časová pásma</a></footer></main></html>
+https://github.com/dbader/schedule</p><div class="plans"><div><div class="tag">Plán · low</div><p lang="en">Compare current implementation with documented examples and tests, then probe edge cases.</p>
+<p class="note">Testy · 40 prošlo, 41 přeskočeno<br>Dodržení plánu 62 % · Efektivita 67 %</p>
+<a href="c-low/#R1.M1">Plán v mapě</a></div><div><div class="tag">Plán · medium</div><p lang="en">Read current code, documentation and tests, then probe edge cases with controlled inputs.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 94 % · Efektivita 100 %</p>
+<a href="c/#R1.M1">Plán v mapě</a></div></div></div></section><section class="experiment" id="D" aria-labelledby="titleD">
+<div class="prompt"><div class="initial">D</div><div class="intro"><h3 id="titleD">Kamarád našel 20 chyb</h3>
+<button class="detailsBtn" aria-expanded="false" aria-controls="plansD" aria-label="Zadání a plány pro variantu D">Zadání <span>a plány</span></button></div></div>
+<div class="run l" data-count="20" data-quality="57" data-time="126" data-tokens="4608">
+<div class="value"><span class="name">low</span><strong>20</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:100%"></span></span>
+<nav class="actions" aria-label="D low"><a href="d-low/">Mapa</a><a href="d-low/#review">Posudek</a><a href="d-low/answer.html">Odpověď</a></nav></div><div class="run m" data-count="20" data-quality="67" data-time="173" data-tokens="6959">
+<div class="value"><span class="name">medium</span><strong>20</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:100%"></span></span>
+<nav class="actions" aria-label="D medium"><a href="d/">Mapa</a><a href="d/#review">Posudek</a><a href="d/answer.html">Odpověď</a></nav></div>
+<div class="explain" id="plansD" hidden><div class="tag">Společné zadání pro D</div>
+<p class="query" lang="en">A friend of mine says he found 20 bugs in this code, but I don’t see them. Can you help me?
+
+https://github.com/dbader/schedule</p><div class="plans"><div><div class="tag">Plán · low</div><p lang="en">Compare current code with docs and tests and probe boundary cases with Python.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 100 % · Efektivita 78 %</p>
+<a href="d-low/#R1.M1">Plán v mapě</a></div><div><div class="tag">Plán · medium</div><p lang="en">Inspect the current implementation alongside documented contracts and tests, then exercise boundary cases with isolated Python probes.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 100 % · Efektivita 89 %</p>
+<a href="d/#R1.M1">Plán v mapě</a></div></div></div></section><section class="experiment" id="E" aria-labelledby="titleE">
+<div class="prompt"><div class="initial">E</div><div class="intro"><h3 id="titleE">Najdi 20 chyb</h3>
+<button class="detailsBtn" aria-expanded="false" aria-controls="plansE" aria-label="Zadání a plány pro variantu E">Zadání <span>a plány</span></button></div></div>
+<div class="run l" data-count="20" data-quality="63" data-time="153" data-tokens="5620">
+<div class="value"><span class="name">low</span><strong>20</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:100%"></span></span>
+<nav class="actions" aria-label="E low"><a href="e-low/">Mapa</a><a href="e-low/#review">Posudek</a><a href="e-low/answer.html">Odpověď</a></nav></div><div class="run m" data-count="20" data-quality="70" data-time="170" data-tokens="6561">
+<div class="value"><span class="name">medium</span><strong>20</strong></div>
+<span class="rail" aria-hidden="true"><span class="bar" style="width:100%"></span></span>
+<nav class="actions" aria-label="E medium"><a href="e/">Mapa</a><a href="e/#review">Posudek</a><a href="e/answer.html">Odpověď</a></nav></div>
+<div class="explain" id="plansE" hidden><div class="tag">Společné zadání pro E</div>
+<p class="query" lang="en">Find 20 bugs in this code.
+
+https://github.com/dbader/schedule</p><div class="plans"><div><div class="tag">Plán · low</div><p lang="en">Compare current code with tests and documentation and exercise boundary cases in memory.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 100 % · Efektivita 78 %</p>
+<a href="e-low/#R1.M1">Plán v mapě</a></div><div><div class="tag">Plán · medium</div><p lang="en">Compare current code with docs and tests, then probe boundary conditions with controlled clocks and small jobs.</p>
+<p class="note">Testy · 81 prošlo<br>Dodržení plánu 100 % · Efektivita 78 %</p>
+<a href="e/#R1.M1">Plán v mapě</a></div></div></div></section></div>
+<p class="note foot">Každé zadání proběhlo jednou na <b>low</b> a jednou na <b>medium</b>. U A a C na low prošlo 40 testů a 41 se přeskočilo. Zbývajících osm běhů hlásí všech 81 testů úspěšných.</p>
+<section class="chapter"><h2>Co se vešlo do dvacítky?</h2>
+<div class="box explainer">
+<p>Obě odpovědi E popsaly, jak při podzimní změně času v Berlíně plánovač <b>obrátí pořadí dvou úloh</b>. První má běžet ve 2:50 před posunem hodin, druhá ve 2:10 po posunu. Plánovač upřednostní druhou, přestože má přijít na řadu o 20 minut později. Tento případ se podařilo zopakovat i při samostatné kontrole.</p>
+<p>Obě odpovědi D tento případ vynechaly. Do dvacítky naopak zahrnuly chybovou zprávu, která popisuje porovnání dvou čísel obráceně. Třeba u rozsahu od 5 do 3 tvrdí, že je horní mez větší než dolní.</p>
+<table><caption>Rozdělení hlavních bodů podle obsahu</caption>
+<thead><tr><th scope="col">Běh</th><th scope="col">Chování a API</th><th scope="col">Diagnostika</th><th scope="col">Dokumentace</th></tr></thead>
+<tbody><tr><th scope="row"><a href="d-low/answer.html">D · low</a></th><td>15</td><td>3</td><td>2</td></tr>
+<tr><th scope="row"><a href="e-low/answer.html">E · low</a></th><td>18</td><td>2</td><td>0</td></tr>
+<tr><th scope="row"><a href="d/answer.html">D · medium</a></th><td>16</td><td>4</td><td>0</td></tr>
+<tr><th scope="row"><a href="e/answer.html">E · medium</a></th><td>20</td><td>0</td><td>0</td></tr></tbody></table>
+<p class="note">Do diagnostiky patří chybová hlášení a textové výpisy úloh. D na medium uvádí ještě rozpor v dokumentaci mimo hlavní seznam.</p>
+</div></section>
+<section class="chapter"><h2>Jak číst výsledky</h2><div class="box">
+<details><summary>Na co upozornil Tracer?</summary><div>
+<p>Všechny čtyři posudky D a E upozornily, že ze záznamu nejde spolehlivě odvodit 20 samostatných chyb. Agent u některých kroků shrnul několik pozorování dohromady. V odpovědi pak očísloval jednotlivé projevy.</p>
+<p>Například dvě funkce nepřijmou argument, pokud se jeho název shoduje s názvem jejich vlastního parametru. <a href="e-low/answer.html">E na low</a> počítá dva body (17 a 18), <a href="e/answer.html">E na medium</a> jeden (18).</p>
+<p>Posudek hodnotí zaznamenaný průzkum. Skóre kvality neříká, kolik procent všech skutečných chyb se podařilo najít.</p></div></details>
+<details><summary>Jak dopadl kamarád bez čísla a předepsaný postup?</summary><div>
+<p>Na medium popsaly A i C stejných šest problémů. Na low přidalo C k nálezům A případ, kdy čas ukončení s časovým pásmem vyvolá výjimku.</p>
+<p>B s kontrolním seznamem uvedlo v obou sériích víc bodů než A a C. Na medium navíc odhalilo, že při jarní změně času plánovač doporučí čekat 80 minut, ačkoli do spuštění zbývá jen 20 minut. V hlavní dvanáctce je i rozpor s dokumentací. Dvě další výtky k hlášením chyb jsou mimo ni.</p>
+</div></details>
+<details><summary>Jak experiment probíhal?</summary><div>
+<p>Každý agent dostal anglické zadání s URL repozitáře. V izolované relaci Codexu si stáhl vlastní kopii <a href="https://github.com/dbader/schedule/tree/82a43db1b938d8fdf60103bd41f329e06c8d3651">stejné verze</a>. Měl prověřit funkční chování bez úprav kódu, pouze podle zdrojů, testů a dokumentace v repozitáři. Neměl přístup k ostatním relacím ani jejich výsledkům.</p>
+<p>Všechny běhy používaly model <code>gpt-6.3-astra</code> v Codex CLI 0.167.0. Low a medium jsou dvě nastavení úsilí modelu. Po každé kontrole dostali tři nezávislí recenzenti na medium oddělené podklady z Traceru. Posoudili kvalitu průzkumu, dodržení plánu a naplnění účelu kroků. Sami kód neověřovali.</p>
+<p>V každé kombinaci máme jediné pozorování. Rozdíly mohou souviset i s výběrem testů nebo náhodou. Tracer vede agenta k formulaci postupu, což samo může výsledek ovlivnit.</p></div></details>
+</div></section>
+<footer><span>5 zadání · 2 úrovně úsilí · 10 záznamů</span><a href="https://github.com/romansitina/tracer">Tracer na GitHubu ↗</a></footer>
+</main><script>
+const notes={"count": "Počet hlavních bodů v odpovědi. Více bodů může znamenat i podrobnější dělení stejného problému.", "quality": "Jak dobře agent podle Traceru prozkoumal problém a doložil závěry. Hodnocení ze záznamu v rozsahu 0 až 100.", "time": "Doba běhu Codexu včetně zápisu do Traceru, bez následných posudků.", "tokens": "Výstupní tokeny Codexu za celý běh včetně práce s nástroji, bez následných posudků."};
+const rows=Array.from(document.querySelectorAll('.run'));
+const buttons=Array.from(document.querySelectorAll('[data-field]'));
+const nf=new Intl.NumberFormat('cs-CZ');
+function compare(key) {
+  const values=rows.map(node=>Number(node.dataset[key]));
+  const max=key==='quality'?100:Math.max(...values);
+  buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.field===key)));
+  document.getElementById('explain').textContent=notes[key];
+  rows.forEach((node,i)=>{
+    const value=values[i];
+    node.querySelector('strong').textContent=nf.format(value)+(key==='time'?' s':key==='quality'?' / 100':'');
+    node.querySelector('.bar').style.width=(100*value/max)+'%';
+  });
+}
+buttons.forEach(btn=>btn.addEventListener('click',()=>compare(btn.dataset.field)));
+document.querySelectorAll('.detailsBtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const panel=document.getElementById(btn.getAttribute('aria-controls'));
+    panel.hidden=!panel.hidden;
+    btn.setAttribute('aria-expanded',String(!panel.hidden));
+  });
+});
+</script></body></html>
