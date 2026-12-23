@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď F · low · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+.related{display:none}
+:target .related{display:block;color:#554220;margin-top:8px;font-size:13px;font-weight:500;line-height:1.55}
+.related a{display:inline-block;padding:6px;color:#045950;font-weight:700}
+@media(max-width:600px){
+  .scroll:has([id^="finding-"]) table,.scroll:has([id^="finding-"]) tbody{display:block}
+  .scroll:has([id^="finding-"]) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .scroll:has([id^="finding-"]) tbody tr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;border-bottom:1px solid #d5e0dc;padding:10px 6px}
+  .scroll:has([id^="finding-"]) tr:target{background:#ffefb7}
+  .scroll:has([id^="finding-"]) tbody td{border:0;padding:0;min-width:0;overflow-wrap:anywhere;font-size:13px}
+  .scroll:has([id^="finding-"]) tbody td:first-child{font-weight:730}
+  .scroll:has([id^="finding-"]) tbody td:last-child{flex-basis:100%;font-size:15px}
+}
+
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa F</a><a href="./#review">Posudek F</a></span></nav>
+<main><p class="label" lang="cs">Odpověď F · low</p>
+<h1>Code review — dbader/schedule</h1>
+<p>I found <strong>50 review findings</strong> in the current repository, including runtime bugs, scheduling edge cases, diagnostic defects, and problems in tests and executable documentation.</p>
+<p>The most serious findings involve infinite loops, canceled jobs still executing, duplicate execution, and incorrect daylight-saving calculations.</p>
+<p><strong>Verification:</strong> 40 existing tests passed and 41 were skipped because <code>pytz</code> was unavailable. I ran additional targeted reproductions. Explicit timezone findings have more limited verification.</p>
+<p>The checkout remains unchanged.</p>
+<h2>1. Scheduling and execution</h2>
+<p>All line references in sections 1–5 refer to <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py">schedule/__init__.py</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-1">
+<td>1</td>
+<td>Critical</td>
+<td>729–734</td>
+<td><code>every(0).seconds.do(job)</code> enters an infinite loop because adding a zero-length period never advances <code>next_run</code>.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-2">#2</a></span></td>
+</tr>
+<tr id="finding-2">
+<td>2</td>
+<td>High</td>
+<td>729–734</td>
+<td>Negative intervals move <code>next_run</code> backward indefinitely until datetime underflow. Registration can effectively hang the application.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-1">#1</a></span></td>
+</tr>
+<tr id="finding-3">
+<td>3</td>
+<td>High</td>
+<td>99–101</td>
+<td><code>run_pending()</code> executes jobs canceled by an earlier callback because it builds a snapshot of runnable jobs.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-4">#4</a></span></td>
+</tr>
+<tr id="finding-4">
+<td>4</td>
+<td>High</td>
+<td>118–120</td>
+<td><code>run_all()</code> executes jobs removed by an earlier callback because it iterates over a copied list.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-3">#3</a></span></td>
+</tr>
+<tr id="finding-5">
+<td>5</td>
+<td>High</td>
+<td>99–101</td>
+<td>If callback A explicitly runs another pending job B, B runs again when the original iteration reaches it, despite having been rescheduled.</td>
+</tr>
+<tr id="finding-6">
+<td>6</td>
+<td>High</td>
+<td>99–101, 690–693</td>
+<td>A callback calling its own scheduler&#39;s <code>run_pending()</code> recursively invokes itself until <code>RecursionError</code>.</td>
+</tr>
+<tr id="finding-7">
+<td>7</td>
+<td>Medium</td>
+<td>118–120</td>
+<td><code>run_all(delay_seconds=10)</code> unnecessarily sleeps for ten seconds after the final job. The documented delay applies between jobs.</td>
+</tr>
+<tr id="finding-8">
+<td>8</td>
+<td>Medium</td>
+<td>118–120</td>
+<td>A negative delay executes the first callback before raising <code>ValueError</code>, leaving a partially executed batch.</td>
+</tr>
+<tr id="finding-9">
+<td>9</td>
+<td>High</td>
+<td>156–160</td>
+<td>Cancellation eagerly evaluates <code>str(job)</code> even when debug logging is disabled. A callback argument with a failing <code>__repr__</code> prevents cancellation.</td>
+</tr>
+<tr id="finding-10">
+<td>10</td>
+<td>Medium</td>
+<td>172–175</td>
+<td>Returning an expired weak-reference proxy raises <code>ReferenceError</code> during the <code>isinstance</code> cancellation check, interrupting subsequent jobs.</td>
+</tr>
+<tr id="finding-11">
+<td>11</td>
+<td>High</td>
+<td>655–664</td>
+<td>Calling <code>.do()</code> twice on the same Job registers the same mutable object twice and overwrites the original callback.</td>
+</tr>
+<tr id="finding-12">
+<td>12</td>
+<td>Medium</td>
+<td>644–655</td>
+<td>Callback keyword arguments named <code>self</code> or <code>job_func</code> cannot be forwarded because they collide with <code>.do()</code> parameters.</td>
+</tr>
+</tbody></table>
+</div>
+<h3>Reproduction — infinite loop</h3>
+<pre><code class="language-python">import schedule
+
+schedule.every(0).seconds.do(print)
+</code></pre>
+<p>Registration never completes. I verified this with a bounded timeout.</p>
+<h3>Reproduction — canceled job still executes</h3>
+<pre><code class="language-python">import schedule
+from datetime import datetime
+
+scheduler = schedule.Scheduler()
+
+def cancel_second():
+    scheduler.cancel_job(second)
+
+first = scheduler.every().second.do(cancel_second)
+second = scheduler.every().second.do(print, &quot;Should not run&quot;)
+
+first.next_run = datetime.min
+second.next_run = datetime.min
+
+scheduler.run_pending()
+</code></pre>
+<p>Observed output:</p>
+<pre><code class="language-text">Should not run
+</code></pre>
+<h3>Reproduction — duplicate registration</h3>
+<pre><code class="language-python">import schedule
+
+job = schedule.every().second
+job.do(print, &quot;First&quot;)
+job.do(print, &quot;Second&quot;)
+
+schedule.run_all()
+</code></pre>
+<p>Observed output:</p>
+<pre><code class="language-text">Second
+Second
+</code></pre>
+<h2>2. Configuration and validation</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-13">
+<td>13</td>
+<td>Medium</td>
+<td>899–910</td>
+<td><code>repeat()</code> cannot forward a callback keyword named <code>job</code> because it collides with the decorator&#39;s parameter.</td>
+</tr>
+<tr id="finding-14">
+<td>14</td>
+<td>High</td>
+<td>457–468, 143–148</td>
+<td><code>.tag(None)</code> is accepted, but <code>clear(None)</code> deletes every job, including unrelated jobs.</td>
+</tr>
+<tr id="finding-15">
+<td>15</td>
+<td>Medium</td>
+<td>466–468</td>
+<td>Tag validation can partially modify a job before failing. <code>.tag(&quot;valid&quot;, ([],))</code> retains <code>&quot;valid&quot;</code> after raising <code>TypeError</code>.</td>
+</tr>
+<tr id="finding-16">
+<td>16</td>
+<td>Medium</td>
+<td>493–508, 558</td>
+<td>Calling <code>.at()</code> again without a timezone retains the previous timezone, so switching back to local scheduling silently fails.</td>
+</tr>
+<tr id="finding-17">
+<td>17</td>
+<td>Medium</td>
+<td>498–528</td>
+<td><code>.at()</code> changes the timezone before validating the time string. A rejected configuration can therefore change an existing job&#39;s timezone.</td>
+</tr>
+<tr id="finding-18">
+<td>18</td>
+<td>Low</td>
+<td>513–524</td>
+<td>The regular expressions accept a trailing newline. For example, <code>.at(&quot;12:00\n&quot;)</code> succeeds despite violating the documented format.</td>
+</tr>
+<tr id="finding-19">
+<td>19</td>
+<td>Medium</td>
+<td>331–377, 726–727</td>
+<td>Changing units after <code>.at()</code> preserves incompatible time configuration. <code>.day.at(&quot;12:30&quot;).seconds</code> silently becomes a seconds-based job.</td>
+</tr>
+<tr id="finding-20">
+<td>20</td>
+<td>Medium</td>
+<td>558, 657</td>
+<td>Calling <code>.at()</code> on an already registered job updates its configuration without recalculating <code>next_run</code>, allowing one execution at the old time.</td>
+</tr>
+<tr id="finding-21">
+<td>21</td>
+<td>Medium</td>
+<td>380–455, 573</td>
+<td><code>.to()</code> bypasses the restriction against multiweek weekday schedules. <code>every().to(3).monday</code> is accepted despite the weekday API explicitly rejecting multiweek intervals.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-22">#22</a></span></td>
+</tr>
+<tr id="finding-22">
+<td>22</td>
+<td>High</td>
+<td>721–734</td>
+<td>Randomized weekday schedules can add the selected number of weeks after already advancing to the next weekday, exceeding the configured maximum interval.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-21">#21</a></span></td>
+</tr>
+</tbody></table>
+</div>
+<p>For finding 22, I forced the random interval to two weeks. Scheduling a Tuesday job from Monday, January 1, 2024 produced January 16, fifteen days later.</p>
+<h2>3. Deadlines and cancellation</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-23">
+<td>23</td>
+<td>High</td>
+<td>583–586, 657–664</td>
+<td>A job whose first execution is already beyond its deadline is still registered, contradicting the documented cancellation behavior.</td>
+</tr>
+<tr id="finding-24">
+<td>24</td>
+<td>High</td>
+<td>605–638</td>
+<td>Passing a timezone-aware <code>datetime</code> to <code>.until()</code> raises <code>TypeError</code> because it is compared against a naive datetime.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-25">#25</a></span></td>
+</tr>
+<tr id="finding-25">
+<td>25</td>
+<td>Medium</td>
+<td>609–612, 638</td>
+<td>A timezone-aware <code>datetime.time</code> similarly produces an aware deadline that cannot be compared with the scheduler&#39;s naive clock.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-24">#24</a></span></td>
+</tr>
+<tr id="finding-26">
+<td>26</td>
+<td>High</td>
+<td>605–642</td>
+<td>A rejected past deadline remains assigned to <code>cancel_after</code>. Catching the validation exception leaves the job configured for cancellation.</td>
+</tr>
+<tr id="finding-27">
+<td>27</td>
+<td>Medium</td>
+<td>638–642</td>
+<td>Updating an existing job&#39;s deadline to before its next scheduled execution leaves the job registered until that execution becomes due.</td>
+</tr>
+<tr id="finding-28">
+<td>28</td>
+<td>Medium</td>
+<td>691–697</td>
+<td>A callback returning <code>CancelJob</code> is rescheduled before cancellation is processed. A rescheduling failure can prevent the requested cancellation entirely.</td>
+</tr>
+</tbody></table>
+</div>
+<h3>Reproduction — rejected deadline corrupts job state</h3>
+<pre><code class="language-python">import schedule
+from datetime import datetime
+
+job = schedule.every().day.do(print)
+
+try:
+    job.until(datetime.min)
+except schedule.ScheduleValueError:
+    pass
+
+print(job.cancel_after)
+</code></pre>
+<p>Observed result:</p>
+<pre><code class="language-text">0001-01-01 00:00:00
+</code></pre>
+<p>The failed operation permanently changes the job.</p>
+<h2>4. Timezones and daylight saving</h2>
+<p>Findings 29–31 were checked using controlled local-clock calculations. Findings 32–34 rely on source inspection and standard-library timezone simulations because the optional <code>pytz</code> dependency was unavailable.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-29">
+<td>29</td>
+<td>High</td>
+<td>204–206</td>
+<td><code>idle_seconds</code> overestimates waiting time across a spring-forward transition by subtracting naive wall-clock values.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-30">#30</a></span></td>
+</tr>
+<tr id="finding-30">
+<td>30</td>
+<td>High</td>
+<td>204–206</td>
+<td><code>idle_seconds</code> underestimates waiting time across a fall-back transition, potentially waking an application an hour early.<span class="related" lang="cs">Stejný řádek tabulky · <a href="#finding-29">#29</a></span></td>
+</tr>
+<tr id="finding-31">
+<td>31</td>
+<td>High</td>
+<td>671–672, 742–746</td>
+<td><code>should_run</code> cannot reliably distinguish the two occurrences of an ambiguous local time. A job intended for the second occurrence can run during the first.</td>
+</tr>
+<tr id="finding-32">
+<td>32</td>
+<td>High</td>
+<td>727–738, 765–769</td>
+<td>During the spring-forward gap, calculating a nonexistent target time after the transition can shift the following day&#39;s execution to the wrong hour.</td>
+</tr>
+<tr id="finding-33">
+<td>33</td>
+<td>High</td>
+<td>727–738</td>
+<td>Correcting a nonexistent time before adding a multi-day period can carry the DST adjustment into an ordinary future day.</td>
+</tr>
+<tr id="finding-34">
+<td>34</td>
+<td>High</td>
+<td>765–769, 788–817</td>
+<td>Creating a daily job during the second occurrence of a repeated hour can select that second occurrence, contrary to the documented first-occurrence-only behavior.</td>
+</tr>
+</tbody></table>
+</div>
+<p>Finding 29 produced the following result for Berlin on March 31, 2024.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Current local time</td>
+<td align="right">01:55</td>
+</tr>
+<tr>
+<td>Scheduled local time</td>
+<td align="right">03:05</td>
+</tr>
+<tr>
+<td>Actual elapsed wait</td>
+<td align="right">600 seconds</td>
+</tr>
+<tr>
+<td>Scheduler-reported wait</td>
+<td align="right">4,200 seconds</td>
+</tr>
+<tr>
+<td>Error</td>
+<td align="right"><strong>3,600 seconds</strong></td>
+</tr>
+</tbody></table>
+</div>
+<p>This matters particularly for applications following the documented <code>time.sleep(schedule.idle_seconds())</code> pattern.</p>
+<h2>5. Representations and error reporting</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-35">
+<td>35</td>
+<td>Medium</td>
+<td>317–321</td>
+<td><code>repr(schedule.every())</code> raises <code>TypeError</code> because the unset unit is sliced. This breaks inspection of partially configured jobs.</td>
+</tr>
+<tr id="finding-36">
+<td>36</td>
+<td>Low</td>
+<td>302–309</td>
+<td>The representation of randomized jobs using <code>.at()</code> omits the upper bound, misrepresenting their actual schedule.</td>
+</tr>
+<tr id="finding-37">
+<td>37</td>
+<td>Low</td>
+<td>302–321</td>
+<td>Weekday jobs are displayed as generic weekly jobs without identifying their configured weekday.</td>
+</tr>
+<tr id="finding-38">
+<td>38</td>
+<td>Low</td>
+<td>290–298</td>
+<td>A <code>functools.partial</code> callback&#39;s arguments can appear twice in the representation, suggesting an incorrect invocation.</td>
+</tr>
+<tr id="finding-39">
+<td>39</td>
+<td>Medium</td>
+<td>290–298</td>
+<td>A callable object with <code>__name__ = None</code> executes successfully but raises <code>TypeError</code> when its Job representation is generated.</td>
+</tr>
+<tr id="finding-40">
+<td>40</td>
+<td>Low</td>
+<td>546–549</td>
+<td>Invalid-hour errors contain a literal <code>{}</code> placeholder instead of the offending hour.</td>
+</tr>
+<tr id="finding-41">
+<td>41</td>
+<td>Low</td>
+<td>709–712</td>
+<td>An invalid randomized interval produces the opposite error message. It says <code>latest</code> is greater when it is actually smaller than <code>interval</code>.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>6. Test-suite defects</h2>
+<p>Source: <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/test_schedule.py">test_schedule.py</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-42">
+<td>42</td>
+<td>Medium</td>
+<td>28–30</td>
+<td>Importing the test module unconditionally changes the process timezone without restoring the original value after the suite. This can affect unrelated tests.</td>
+</tr>
+<tr id="finding-43">
+<td>43</td>
+<td>Medium</td>
+<td>29–30</td>
+<td>Unconditional <code>time.tzset()</code> prevents test collection on platforms where that function is unavailable, including Windows.</td>
+</tr>
+<tr id="finding-44">
+<td>44</td>
+<td>Medium</td>
+<td>85–87</td>
+<td>The datetime mock&#39;s context-manager return value ignores its configured <code>fold</code>, creating inconsistent simulated timestamps.</td>
+</tr>
+<tr id="finding-45">
+<td>45</td>
+<td>Medium</td>
+<td>216–220</td>
+<td>The valid <code>latest = 3</code> range test passes because an earlier invalid weekday configuration remains on the job. The assertion catches an unrelated exception.</td>
+</tr>
+<tr id="finding-46">
+<td>46</td>
+<td>Medium</td>
+<td>1192–1200</td>
+<td>The DST fold test describes the first occurrence but uses <code>pytz.localize()</code> without explicitly selecting daylight time. It can compare the second occurrence against itself.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>7. Executable documentation defects</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Location</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-47">
+<td>47</td>
+<td>Low</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L32-L34">examples.rst:32–34</a></td>
+<td>The five-hour example claims that scheduling at 02:00 produces 06:20:30. The implementation produces 07:20:30, which I reproduced.</td>
+</tr>
+<tr id="finding-48">
+<td>48</td>
+<td>Medium</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L243">examples.rst:243</a></td>
+<td>The deadline example uses May 17, 2020. Running it today raises <code>ScheduleValueError</code>.</td>
+</tr>
+<tr id="finding-49">
+<td>49</td>
+<td>Medium</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/exception-handling.rst#L11-L31">exception-handling.rst:11–31</a></td>
+<td>The exception-handling example references <code>schedule</code> without importing it, producing <code>NameError</code> when run independently.</td>
+</tr>
+<tr id="finding-50">
+<td>50</td>
+<td>High</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/parallel-execution.rst#L47-L51">parallel-execution.rst:47–51</a></td>
+<td>An exception in a queued callback terminates the only worker and skips <code>task_done()</code>. Subsequent work accumulates indefinitely, and queue completion waits can hang.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Recommended fix order</h2>
+<ol>
+<li><strong>Prevent registration hangs</strong> by validating intervals before calculating execution times.</li>
+<li><strong>Correct dispatch behavior</strong> by checking whether jobs remain registered and due immediately before execution.</li>
+<li><strong>Make configuration changes atomic</strong> so rejected inputs preserve existing job state.</li>
+<li><strong>Preserve absolute execution timestamps</strong> for timezone-aware scheduling and elapsed-time calculations.</li>
+<li><strong>Add regression tests</strong> for cancellation during iteration, duplicate registration, invalid intervals, and DST transitions.</li>
+</ol>
+<p>The 50 findings comprise <strong>34 runtime and configuration issues, 7 diagnostic defects, 5 test defects, and 4 executable documentation defects</strong>. They have different levels of impact and verification confidence.</p>
+<p><a href="./">View the validated Tracer investigation report</a></p>
+</main></body></html>
