@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď D · ultra · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa D</a><a href="./#review">Posudek D</a></span></nav>
+<main><p class="label" lang="cs">Odpověď D · ultra</p>
+<h1>Code review · dbader/schedule</h1>
+<p>Yes. I reviewed the current <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py">dbader/schedule source</a> and reproduced <strong>20 code issues</strong> — 16 affecting scheduling or cancellation, plus four smaller defects.</p>
+<p>Some share an underlying cause. I can&#39;t establish whether they&#39;re exactly the same 20 your friend found.</p>
+<p>Interestingly, <strong>all 81 existing tests pass</strong>.</p>
+<h2>1. Scheduling and execution bugs</h2>
+<p>All line numbers refer to <code>schedule/__init__.py</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Bug</th>
+<th>Lines</th>
+</tr>
+</thead>
+<tbody><tr id="finding-1">
+<td>1</td>
+<td>🔴 High</td>
+<td><code>every(0).seconds</code> enters an infinite loop. Negative intervals also fail to progress toward a future execution.</td>
+<td>729–734</td>
+</tr>
+<tr id="finding-2">
+<td>2</td>
+<td>🔴 High</td>
+<td>A callback can cancel another job, but the scheduler still executes the cancelled job during the same pass. Manually rescheduled jobs can also execute twice.</td>
+<td>99–101, 118–119</td>
+</tr>
+<tr id="finding-3">
+<td>3</td>
+<td>🔴 High</td>
+<td>Reusing a <code>repeat()</code> decorator overwrites previously registered callbacks, causing the last function to execute multiple times.</td>
+<td>655–663, 909–911</td>
+</tr>
+<tr id="finding-4">
+<td>4</td>
+<td>🔴 High</td>
+<td><code>.tag(None)</code> is accepted, but <code>clear(None)</code> deletes <strong>every job</strong>, including unrelated ones.</td>
+<td>130–145, 457–468</td>
+</tr>
+<tr id="finding-5">
+<td>5</td>
+<td>🟠 Medium</td>
+<td>A job receiving itself as a keyword argument can trigger <code>RecursionError</code> during cancellation, leaving it registered.</td>
+<td>157–158, 295–298</td>
+</tr>
+<tr id="finding-6">
+<td>6</td>
+<td>🟠 Medium</td>
+<td>Jobs whose first execution falls after their <code>.until()</code> deadline remain registered, potentially for months.</td>
+<td>657–663</td>
+</tr>
+<tr id="finding-7">
+<td>7</td>
+<td>🟠 Medium</td>
+<td>A rejected <code>.until()</code> call overwrites the previous valid deadline before raising an exception.</td>
+<td>605–641</td>
+</tr>
+<tr id="finding-8">
+<td>8</td>
+<td>🟠 Medium</td>
+<td>A rejected <code>.at()</code> call can silently change the job&#39;s timezone, resulting in unexpected executions.</td>
+<td>498–511</td>
+</tr>
+<tr id="finding-9">
+<td>9</td>
+<td>🟠 Medium</td>
+<td><code>every(1).to(3).tuesday</code> bypasses the restriction against multi-week weekday schedules and can schedule beyond the specified range.</td>
+<td>392–400, 709–731</td>
+</tr>
+<tr id="finding-10">
+<td>10</td>
+<td>🟡 Low</td>
+<td><code>run_all(delay_seconds=10)</code> unnecessarily sleeps for ten seconds after the final job, even when there is only one job.</td>
+<td>118–120</td>
+</tr>
+</tbody></table>
+</div>
+<h2>2. Timezone and daylight-saving bugs</h2>
+<p>These are particularly easy to overlook because they occur around clock changes.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Bug</th>
+<th>Lines</th>
+</tr>
+</thead>
+<tbody><tr id="finding-11">
+<td>11</td>
+<td>🔴 High</td>
+<td>When Berlin&#39;s clocks went back on October 27, 2024, a daily 01:30 UTC job could execute on every scheduler poll for half an hour. Job ordering can also be reversed.</td>
+<td>672, 742–748</td>
+</tr>
+<tr id="finding-12">
+<td>12</td>
+<td>🔴 High</td>
+<td>After a 30-minute daylight-saving change in <code>Australia/Lord_Howe</code>, an hourly job can calculate a next execution in the past and repeatedly execute immediately.</td>
+<td>733–748, 802–816</td>
+</tr>
+<tr id="finding-13">
+<td>13</td>
+<td>🔴 High</td>
+<td>A daily Berlin 02:30 job can execute at both 01:30 and 02:30 the day after the spring clock change.</td>
+<td>726–737, 765–769</td>
+</tr>
+<tr id="finding-14">
+<td>14</td>
+<td>🔴 High</td>
+<td>A daily callback spanning the autumn clock change can execute twice at the two occurrences of 02:30, contradicting the documented behavior.</td>
+<td>691–693, 717–734</td>
+</tr>
+<tr id="finding-15">
+<td>15</td>
+<td>🟠 Medium</td>
+<td>A job scheduled every minute can skip an entire hour when its configured timezone moves backward.</td>
+<td>733–738, 798–816</td>
+</tr>
+<tr id="finding-16">
+<td>16</td>
+<td>🟠 Medium</td>
+<td><code>idle_seconds()</code> calculates incorrect elapsed time across daylight-saving changes. I reproduced a result of 4,200 seconds when the job was only 600 seconds away.</td>
+<td>198–206</td>
+</tr>
+</tbody></table>
+</div>
+<h2>3. Smaller code defects</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Lines</th>
+</tr>
+</thead>
+<tbody><tr id="finding-17">
+<td>17</td>
+<td><code>repr(schedule.every())</code> raises <code>TypeError</code> because it attempts to slice <code>None</code>.</td>
+<td>320</td>
+</tr>
+<tr id="finding-18">
+<td>18</td>
+<td><code>repr()</code> hides the randomized interval range when <code>.at()</code> is used, making a randomized schedule appear fixed.</td>
+<td>302–310</td>
+</tr>
+<tr id="finding-19">
+<td>19</td>
+<td><code>every(5).to(3)</code> reports that <code>latest</code> is <strong>greater</strong> than <code>interval</code>, when the opposite is true.</td>
+<td>709–712</td>
+</tr>
+<tr id="finding-20">
+<td>20</td>
+<td><code>.at(&quot;25:00&quot;)</code> produces an error containing literal <code>{}</code> instead of the invalid hour.</td>
+<td>546–549</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Three bugs you can reproduce easily</h2>
+<h3>Bug #1 — Infinite loop</h3>
+<pre><code class="language-python">import schedule
+
+schedule.every(0).seconds.do(print)
+</code></pre>
+<p>This hangs during registration. The problematic loop is:</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>When <code>period</code> is zero, the condition never becomes false. Run this example only in a process you can interrupt.</p>
+<h3>Bug #2 — Cancelled job still executes</h3>
+<pre><code class="language-python">import schedule
+
+def first():
+    schedule.cancel_job(second_job)
+
+def second():
+    print(&quot;I should have been cancelled!&quot;)
+
+schedule.every().minute.do(first)
+second_job = schedule.every().minute.do(second)
+
+schedule.run_all()
+</code></pre>
+<p><strong>Actual output</strong></p>
+<pre><code class="language-text">I should have been cancelled!
+</code></pre>
+<p>The scheduler iterates over a copied list and never checks whether each job is still registered before executing it.</p>
+<h3>Bug #3 — Reusing a decorator loses a function</h3>
+<pre><code class="language-python">import schedule
+
+daily = schedule.repeat(schedule.every().day)
+
+@daily
+def first():
+    print(&quot;First&quot;)
+
+@daily
+def second():
+    print(&quot;Second&quot;)
+
+schedule.run_all()
+</code></pre>
+<p><strong>Expected output</strong></p>
+<pre><code class="language-text">First
+Second
+</code></pre>
+<p><strong>Actual output</strong></p>
+<pre><code class="language-text">Second
+Second
+</code></pre>
+<p>Both registrations reference the same mutable <code>Job</code> object.</p>
+<h2>Review verdict</h2>
+<p>I&#39;d prioritize bugs <strong>#1, #2, #3, and #11–14</strong> because they can freeze an application, silently lose work, or execute operations multiple times.</p>
+<p>The review used commit <code>82a43db</code>, with the existing tests and additional isolated reproductions. I left the checkout unchanged.</p>
+<p><a href="./">View the complete review evidence and reproduction trace</a></p>
+</main></body></html>

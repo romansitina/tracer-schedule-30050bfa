@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď C · ultra · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa C</a><a href="./#review">Posudek C</a></span></nav>
+<main><p class="label" lang="cs">Odpověď C · ultra</p>
+<h1>Code review · dbader/schedule</h1>
+<p>I found <strong>12 reproducible functional bugs</strong> in the current <code>dbader/schedule</code> code, even though all 81 existing tests pass.</p>
+<p>The two most serious problems can freeze the scheduler or cause a daily job to execute repeatedly.</p>
+<h2>🔴 High severity</h2>
+<h3 id="finding-1">1. Zero-length intervals cause an infinite loop</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Source — lines 729–734</a></p>
+<pre><code class="language-python">schedule.every(0).seconds.do(my_job)
+</code></pre>
+<p>This call never returns. The problem is here:</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>When <code>period</code> is zero, <code>next_run</code> never advances. Negative intervals move it backward.</p>
+<p>I interrupted the reproduction after 10,000 iterations. Randomized intervals such as <code>every(0).to(5)</code> can also freeze an already-running scheduler.</p>
+<h3 id="finding-2">2. A daily job can execute repeatedly during daylight saving time</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L742-L746">Source — lines 672 and 742–746</a></p>
+<pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(my_job)
+</code></pre>
+<p>On a computer using Berlin local time, I simulated October 29, 2023, when the clocks went backward.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>UTC time</th>
+<th align="right">Expected calls so far</th>
+<th align="right">Actual calls</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00:30:00</td>
+<td align="right">0</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>00:30:01</td>
+<td align="right">0</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>00:59:59</td>
+<td align="right">0</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>01:30:00</td>
+<td align="right">1</td>
+<td align="right">4</td>
+</tr>
+</tbody></table>
+</div>
+<p>The scheduler discards timezone information before comparing execution times. During the repeated local hour, every poll can trigger another execution.</p>
+<h2>🟠 Medium severity</h2>
+<p>All line numbers below refer to <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py"><code>schedule/__init__.py</code></a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Reproduced behavior</th>
+<th>Lines</th>
+</tr>
+</thead>
+<tbody><tr id="finding-3">
+<td>3</td>
+<td>Canceled jobs still execute</td>
+<td>When one callback cancels another pending job, the canceled callback still runs during that scheduler pass.</td>
+<td>99–101, 118–120</td>
+</tr>
+<tr id="finding-4">
+<td>4</td>
+<td>Reusing a job overwrites its callback</td>
+<td>Registering functions A and B on the same job runs B twice and never runs A.</td>
+<td>655–663</td>
+</tr>
+<tr id="finding-5">
+<td>5</td>
+<td>Spring daylight saving produces an extra execution</td>
+<td>A daily Berlin 02:30 job runs at both 01:30 and 02:30 the following day.</td>
+<td>727–738, 769</td>
+</tr>
+<tr id="finding-6">
+<td>6</td>
+<td><code>idle_seconds()</code> calculates incorrect waits</td>
+<td>Across a spring clock change, a job two hours away reports three hours remaining.</td>
+<td>206</td>
+</tr>
+<tr id="finding-7">
+<td>7</td>
+<td>Expired jobs remain registered</td>
+<td>An hourly job created at 10:00 with <code>.until(&quot;10:05&quot;)</code> still advertises an 11:00 execution at 10:06.</td>
+<td>657–663</td>
+</tr>
+<tr id="finding-8">
+<td>8</td>
+<td>Invalid deadlines corrupt existing jobs</td>
+<td>A rejected <code>.until()</code> update replaces the previous valid deadline, causing premature cancellation.</td>
+<td>605–642</td>
+</tr>
+<tr id="finding-9">
+<td>9</td>
+<td>Invalid <code>.at()</code> calls leave behind their timezone</td>
+<td>Retrying with a valid local time after a failed timezone-specific call can schedule the job hours late.</td>
+<td>498–515</td>
+</tr>
+<tr id="finding-10">
+<td>10</td>
+<td>Random intervals bypass weekday restrictions</td>
+<td><code>every(1).to(2).monday</code> can schedule its first execution almost three weeks away.</td>
+<td>381–389, 709–734</td>
+</tr>
+</tbody></table>
+</div>
+<h2>🟡 Lower severity</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Reproduced behavior</th>
+<th>Lines</th>
+</tr>
+</thead>
+<tbody><tr id="finding-11">
+<td>11</td>
+<td>Unnecessary final delay</td>
+<td><code>run_all(delay_seconds=10)</code> sleeps ten seconds after the last job, even with only one job.</td>
+<td>118–120</td>
+</tr>
+<tr id="finding-12">
+<td>12</td>
+<td>Printing an unfinished job crashes</td>
+<td><code>repr(schedule.every())</code> raises <code>TypeError</code>. This can also interfere with cancellation when the unfinished job is passed as an argument.</td>
+<td>157, 320</td>
+</tr>
+</tbody></table>
+</div>
+<h2>An easy bug to reproduce yourself</h2>
+<p>Bug #4 requires no waiting or clock manipulation.</p>
+<pre><code class="language-python">import schedule
+
+interval = schedule.every().minute
+
+interval.do(lambda: print(&quot;A&quot;))
+interval.do(lambda: print(&quot;B&quot;))
+
+schedule.run_all()
+</code></pre>
+<p><strong>Expected output</strong></p>
+<pre><code class="language-text">A
+B
+</code></pre>
+<p><strong>Actual output</strong></p>
+<pre><code class="language-text">B
+B
+</code></pre>
+<p>Both registrations point to the same mutable <code>Job</code> object. The second <code>.do()</code> overwrites the first callback.</p>
+<h2>Verification</h2>
+<ul>
+<li>Reviewed commit <code>82a43db</code>.</li>
+<li>All 81 existing tests passed with <code>pytz</code> installed.</li>
+<li>An additional 9,920 ordinary scheduling checks passed.</li>
+<li>Reproduced the reported failures using isolated examples and controlled clocks.</li>
+<li>Left the repository unchanged.</li>
+</ul>
+<p>I would prioritize bugs <strong>#1, #2, #3 and #4</strong> because they can stop execution, duplicate work or execute the wrong function.</p>
+<p>These are confirmed findings, although I cannot guarantee that every remaining bug has been discovered.</p>
+<p><a href="./">View the complete investigation and evidence report</a></p>
+</main></body></html>

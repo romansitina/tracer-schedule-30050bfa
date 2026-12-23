@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď A · ultra · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa A</a><a href="./#review">Posudek A</a></span></nav>
+<main><p class="label" lang="cs">Odpověď A · ultra</p>
+<h1>Code review — dbader/schedule</h1>
+<p>I reviewed commit <code>82a43db1</code> and reproduced <strong>12 functional bugs</strong>. All 81 existing tests pass on Python 3.12 with <code>pytz</code> installed, so these failures expose gaps in the current test coverage.</p>
+<h2>High severity</h2>
+<h3 id="finding-1">1. Zero-length intervals freeze the scheduler</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Source — lines 729–734</a></p>
+<pre><code class="language-python">schedule.every(0).seconds.do(lambda: None)
+</code></pre>
+<p>This call never returns. The scheduling loop repeatedly adds a zero-length period while waiting for <code>next_run</code> to advance.</p>
+<p>Negative intervals move backward toward datetime underflow. Randomized intervals such as <code>every(0).to(1).seconds</code> can also freeze an already-running scheduler.</p>
+<p><strong>Recommended fix:</strong> Reject nonpositive intervals before calculating the next execution.</p>
+<h3 id="finding-2">2. Daily jobs can execute repeatedly during daylight-saving changes</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L740-L748">Source — lines 672 and 740–748</a></p>
+<pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(job)
+</code></pre>
+<p>On a Berlin host during the October 27, 2024 clock rollback, I observed the following executions.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>UTC time</th>
+<th align="right">Expected cumulative calls</th>
+<th align="right">Actual cumulative calls</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00:30:00</td>
+<td align="right">0</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>00:30:01</td>
+<td align="right">0</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>00:31:00</td>
+<td align="right">0</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>01:30:00</td>
+<td align="right">1</td>
+<td align="right">4</td>
+</tr>
+</tbody></table>
+</div>
+<p>Removing timezone information makes the two occurrences of 02:30 indistinguishable. The job can consequently execute on every scheduler poll during the affected window.</p>
+<p><strong>Recommended fix:</strong> Preserve the absolute execution instant internally for scheduling comparisons.</p>
+<h3 id="finding-3">3. Reusing a decorator silently replaces scheduled functions</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L899-L913">Source — lines 899–913</a></p>
+<pre><code class="language-python">every_minute = schedule.repeat(schedule.every().minute)
+
+@every_minute
+def first():
+    print(&quot;first&quot;)
+
+@every_minute
+def second():
+    print(&quot;second&quot;)
+
+schedule.run_all()
+</code></pre>
+<p>Actual output:</p>
+<pre><code class="language-text">second
+second
+</code></pre>
+<p>The decorator captures a mutable <code>Job</code> object. Each registration overwrites its callback and appends the same object again.</p>
+<p><strong>Recommended fix:</strong> Create an independent job for each decorated function or reject repeated registration.</p>
+<h2>Medium severity</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Reproduced behavior</th>
+</tr>
+</thead>
+<tbody><tr id="finding-4">
+<td>4</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L120">Canceled jobs still execute</a></td>
+<td>When one callback cancels another pending job, the removed job still executes during the same <code>run_pending()</code> or <code>run_all()</code> call.</td>
+</tr>
+<tr id="finding-5">
+<td>5</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L726-L738">Spring DST creates an extra daily execution</a></td>
+<td>A Berlin 02:30 job correctly shifts to 03:30 on March 31, 2024, but subsequently runs at both 01:30 and 02:30 on April 1.</td>
+</tr>
+<tr id="finding-6">
+<td>6</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L691-L693">Callbacks spanning the autumn rollback run twice</a></td>
+<td>A two-second callback scheduled for 02:59:59 Berlin time executes at both occurrences of that time, even on a UTC host.</td>
+</tr>
+<tr id="finding-7">
+<td>7</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L197-L206"><code>idle_seconds()</code> calculates incorrect waits</a></td>
+<td>Across Berlin&#39;s spring clock change, a UTC job 3,600 seconds away reports a wait of 7,200 seconds. The documented sleep loop runs it an hour late.</td>
+</tr>
+<tr id="finding-8">
+<td>8</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655-L664">Expired jobs remain registered</a></td>
+<td>A weekly job whose deadline expires in ten minutes remains scheduled for a week, despite having no possible scheduled execution before its deadline.</td>
+</tr>
+<tr id="finding-9">
+<td>9</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L709-L734">Randomized weekday intervals exceed their maximum</a></td>
+<td><code>every(1).to(2).monday.at(&quot;23:59:59&quot;)</code> can produce a nearly 21-day wait when execution crosses midnight, exceeding the two-week maximum.</td>
+</tr>
+<tr id="finding-10">
+<td>10</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L156-L160">Cancellation can raise <code>RecursionError</code></a></td>
+<td>Passing a job its own handle as a keyword argument causes recursive formatting during cancellation. The job remains registered even when debug logging is disabled.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Lower severity</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bug</th>
+<th>Reproduced behavior</th>
+</tr>
+</thead>
+<tbody><tr id="finding-11">
+<td>11</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">An extra delay after <code>run_all()</code></a></td>
+<td>Three jobs with a ten-second delay request 30 seconds of sleep instead of the documented 20 seconds between jobs.</td>
+</tr>
+<tr id="finding-12">
+<td>12</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L457-L469"><code>None</code> is accepted as an unusable tag</a></td>
+<td><code>.tag(None)</code> succeeds, but <code>clear(None)</code> removes every job, including unrelated ones. The reserved value should be rejected during tagging.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Verification</h2>
+<ul>
+<li><strong>Python 3.12.16 with <code>pytz</code></strong> — 81 passed.</li>
+<li><strong>Python 3.9.6 without <code>pytz</code></strong> — 40 passed, 41 skipped.</li>
+<li>Additional isolated reproductions confirmed the findings above.</li>
+<li>The checkout remains unchanged.</li>
+</ul>
+<p>I would prioritize bugs <strong>1–3</strong> because they can freeze the scheduler, repeatedly execute side effects, or silently prevent intended work from running.</p>
+<p><a href="./">View the complete investigation report and reproduction evidence</a></p>
+</main></body></html>

@@ -1,0 +1,2123 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Roman Sitina
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa A · ultra · Tracer</title>
+<style>
+:root {
+  color-scheme:light; --ink:#192e31; --muted:#607477; --line:#dae3e1; --teal:#007566;
+  --mist:#e7f5f0; --graph:#f5f8f7; --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink);
+}
+* { box-sizing:border-box }
+body { margin:0; height:100vh; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+header,main,footer,nav,#panel { min-width:0 }
+button { touch-action:manipulation }
+#find,#cancel,#back { display:none }
+h1,h2,h3,p { margin:0 }
+button,input,select { color:inherit; font:inherit; min-width:0 }
+button { padding:0; border:0; background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:7px }
+button:hover:not(:disabled) { background:#ebf2f1; color:#00594f }
+button:disabled { opacity:.38; cursor:default }
+:focus-visible { outline:3px solid #289a95; outline-offset:2px }
+a { color:var(--teal) }
+svg.icon { width:17px; height:17px; flex:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; fill:none }
+[hidden] { display:none !important }
+.ellipsis { overflow:hidden; min-width:0; text-overflow:ellipsis; white-space:nowrap }
+.mono { font-family:var(--mono); letter-spacing:-.3px; font-size:12px }
+header,footer,.row,.group,.badge,.legend,.event { display:flex; align-items:center }
+header { gap:12px; padding:15px 22px; border-bottom:1px solid var(--line) }
+.brand { display:flex; gap:9px; align-items:center; font-size:20px; letter-spacing:-.8px; font-weight:710 }
+.brand svg { height:33px; width:33px; color:white; background:var(--teal); padding:6px; border-radius:10px }
+h1 { margin-left:6px; border-left:1px solid var(--line); padding-left:19px; font-size:16px; font-weight:570; letter-spacing:-.3px }
+#mode { flex:none; background:#f0f3f2; font-size:12px; padding:5px 10px; border-radius:20px; gap:7px; color:#4f6264 }
+#mode::before { content:""; width:7px; height:7px; background:currentColor; border-radius:50% }
+#mode.online { background:var(--mist); color:var(--teal) }
+#mode.error { background:#fff1df; color:#994109 }
+main { min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(315px,26vw,420px) }
+#map { min-height:0; min-width:0; background:radial-gradient(#d5dfdd .85px,transparent 1px) 0 0/19px 19px var(--graph); display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto }
+nav { display:flex; justify-content:space-between; gap:12px; padding:16px 18px 0 }
+.group,#results { background:white; padding:3px; border:1px solid var(--line); box-shadow:0 2px 6px #17372b09; border-radius:10px }
+.group>button,.playback button { width:32px; height:31px; flex:none }
+#percent { font-size:12px; width:52px; font-variant-numeric:tabular-nums }
+#fit { border-left:1px solid var(--line); margin-left:4px; padding-left:5px; width:38px; border-radius:0 6px 6px 0 }
+#search { color:var(--muted); min-width:0; position:relative; gap:8px; padding-left:10px }
+#search input { width:170px; max-width:100%; font-size:13px; border:none; color:var(--ink); background:transparent; padding:5px 0 }
+#search:focus-within { border-color:var(--teal) }
+#search input:focus { outline:none }
+#results { z-index:4; position:absolute; top:44px; left:0; width:min(340px,85vw); max-height:40vh; overflow:auto }
+#results:not(:has(button)) { padding:12px }
+#viewport { overflow:auto; position:relative; cursor:grab; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#adbeba transparent; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; overflow-anchor:none }
+#viewport:active { cursor:grabbing }
+#space { position:relative; overflow:hidden }
+#tree { position:absolute; transform-origin:0 0 }
+#edges { position:absolute; overflow:visible; pointer-events:none; left:0; top:0 }
+.node { position:absolute; width:var(--w); height:var(--h) }
+.card {
+  width:100%; height:100%; flex-direction:column; align-items:stretch; justify-content:space-between;
+  padding:8px 13px; text-align:left; background:#fff; border:1px solid #cfdad8; border-radius:12px;
+  box-shadow:0 2px 4px #0f393009; gap:0;
+}
+.card:hover:not(:disabled) { background:#fcfefe; border-color:#64a299; color:var(--ink) }
+.card[aria-pressed=true] { border-color:var(--teal); box-shadow:0 0 0 2px var(--teal),0 0 0 6px #0f8b761a,0 6px 15px #19403512 }
+.card.related { border-color:var(--teal) }
+.card strong,.jump strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.22; font-size:15px; font-weight:590; letter-spacing:-.2px }
+body:not(.mini) .card strong.long { font-size:14px; line-height:1.15; -webkit-line-clamp:3 }
+.card .row { gap:5px; font-size:12px; color:var(--kind); font-weight:590 }
+.card .meta { color:var(--muted); font-weight:400 }
+.card .icon { width:15px; height:15px; stroke-width:2 }
+.card .row:first-child>:last-child,.card time { margin-left:auto }
+.card time { font-variant-numeric:tabular-nums; white-space:nowrap; padding-right:4px }
+.card .meta>:last-child { flex:none }
+.branch .card .row:first-child { padding-right:26px }
+.card.research,.card.research:hover:not(:disabled) { background:#183b3b; color:white; border-color:#183b3b }
+.card.research .row { color:#b5eddb }
+.card.research .meta { color:#c3d6d4 }
+.card.research .state { color:white }
+.state { color:#627578; display:inline-flex; align-items:center; gap:4px; font-weight:500; line-height:1.4 }
+.completed,.confirmed { color:#00745b }
+.active { color:#195ec7 }
+.blocked,.refuted { color:#b0373e }
+.partially_confirmed,.inconclusive { color:#995407 }
+.abandoned { color:#69767c }
+.fold { position:absolute; top:6px; right:8px; background:white; border:1px solid #cddbd9; border-radius:15px; color:#466563; min-width:22px; height:22px; font-size:13px; font-weight:600 }
+.legend strong { color:var(--ink); margin-right:12px; font-weight:550 }
+.legend { padding:6px 22px 14px; gap:9px; color:#52696d; font-size:12px; flex-wrap:wrap }
+.legend i { width:25px; border-top:2px solid #348075 }
+.legend i+span { margin-right:6px }
+.legend i.branch { border-color:#92a6a4 }
+.legend i.extra { border-top:dashed 2px var(--teal) }
+#panel { display:grid; min-height:0; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+aside { min-height:0; overflow:auto; border-left:1px solid var(--line); padding:22px; overflow-wrap:anywhere; overscroll-behavior:contain }
+aside .row { gap:8px; flex-wrap:wrap; color:var(--muted); font-size:12px }
+aside .row:first-child { justify-content:space-between; margin-bottom:13px }
+.badge { padding:4px 8px; border-radius:6px; font-size:12px; font-weight:590; gap:5px; background:var(--tint); color:var(--kind) }
+.badge .icon { width:15px; height:15px }
+aside .identity { color:var(--muted); font-size:13px }
+h2 { font-size:22px; letter-spacing:-.55px; line-height:1.25; font-weight:660; margin:7px 0 10px; text-wrap:pretty }
+#inspector p { white-space:pre-wrap; margin:10px 0; color:#384c50; line-height:1.55 }
+#inspector section { border-top:1px solid var(--line); margin-top:19px; padding-top:16px }
+h3 { font-size:13px; font-weight:630; margin-bottom:8px }
+#inspector .nodeText { margin-top:16px }
+#inspector .nodeText h3 { margin-bottom:3px }
+#inspector .nodeText p { margin:0 }
+#inspector .nodeResult { background:var(--mist); padding:11px 13px; border-radius:9px }
+#inspector .verdict { display:flex; gap:7px; align-items:center; font-weight:600 }
+#inspector .verdict+p { margin-top:4px }
+#inspector .sourcesList { border-top:1px solid var(--line); margin-top:16px }
+#inspector .sourcesList summary { cursor:pointer; padding:10px 0; color:var(--teal); font-weight:580 }
+.phone #inspector .sourcesList summary { min-height:44px }
+.jump { gap:4px; flex-direction:column; width:100%; align-items:stretch; text-align:left; padding:8px; line-height:1.3; border:1px solid transparent }
+.jump .row { margin-bottom:0 !important; color:var(--teal); gap:5px; justify-content:flex-start !important }
+.jump .mono { margin-left:auto; color:var(--muted) }
+.jump strong { font-size:13px; font-weight:500 }
+#inspector .jump { margin-bottom:6px; border-color:var(--line) }
+#inspector .evidence { font-size:13px; border-left:2px solid #a6cfc6; padding-left:11px; margin:13px 0 }
+#inspector .evidence p { margin:4px 0 }
+.history { text-align:left; display:flex; width:100%; justify-content:space-between; padding:6px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums }
+.history:hover { color:var(--ink) }
+footer { gap:22px; padding:15px 22px 17px; border-top:1px solid var(--line) }
+.playback { gap:2px }
+#play { background:var(--teal); color:white; border-radius:100%; width:40px; height:40px; margin:0 3px }
+#play:hover { background:#00584f }
+#play .icon { fill:currentColor }
+.timeline { min-width:0; flex:1 }
+.event { gap:9px; font-size:13px; margin-bottom:5px; line-height:1.5 }
+#stamp { color:var(--muted); flex:none; font-size:12px; font-variant-numeric:tabular-nums }
+#progress { margin-left:auto; flex:none; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums }
+#scrub { display:block; appearance:none; width:100%; margin:0; height:22px; cursor:pointer; background:linear-gradient(to right,var(--teal) var(--progress),#dce7e4 var(--progress)) center /100% 5px no-repeat }
+#scrub::-webkit-slider-thumb { appearance:none; height:15px; width:15px; border:2px solid white; box-shadow:0 0 0 1px var(--teal); background:var(--teal); border-radius:20px }
+#scrub::-moz-range-thumb { height:12px; width:12px; border:2px solid white; box-shadow:0 0 0 1px var(--teal); background:var(--teal); border-radius:20px }
+@media (max-width:860px) {
+  main { grid-template-columns:minmax(0,1fr) 286px }
+  header,footer { padding:10px 12px; gap:10px }
+  nav { padding:10px 10px 0; gap:6px }
+  aside { padding:14px }
+  .group>button { width:29px }
+  .legend { padding:6px 12px 10px; gap:6px; font-size:11px }
+}
+/* The graph keeps its geometry while the cards adapt to the zoom level. */
+#zoom button:last-child { border-left:1px solid var(--line); margin-left:3px; border-radius:0 6px 6px 0 }
+#viewport :focus-visible { outline-offset:4px }
+.block { position:absolute; border:2px solid #d9cfe9; border-radius:21px; background:#f1eef9cc; pointer-events:none }
+.block.nested { border-color:#c3b0dd; background:#e9e2f5cc }
+.block.question { border-color:#cddced; background:#e9f2fabe }
+.block.activeBlock { border-color:#9877bc; box-shadow:0 0 0 1px #b29dca }
+.block.question.activeBlock { border-color:#7c99c5; box-shadow:0 0 0 1px #abbedd }
+.card.hypothesis { border-left:5px solid var(--kind) }
+.card.question { border-left:5px solid var(--kind) }
+.card.synthesis,.card.review,.card.conclusion { background:var(--tint); border-color:var(--kind) }
+.card[aria-pressed=true]:not(.research) { border-color:var(--teal) }
+.card .short,.card .code,#key { display:none }
+.mini .card { padding:10px 13px; border-width:2px; border-radius:16px }
+.mini .card time { display:none }
+.mini .card .row,.mini .card .mono { font-size:17px }
+.mini .card .row .icon { width:20px; height:20px }
+.mini .card strong { font-size:18px; line-height:1.07; -webkit-line-clamp:2 }
+.mini .card strong.long { font-size:16px }
+.mini .card .row { line-height:1.2 }
+.compact .card .meta { display:none }
+.compact .card strong { font-size:21px; -webkit-line-clamp:3 }
+.compact .card strong.long { font-size:19px }
+.mini .card[aria-pressed=true] { box-shadow:0 0 0 4px var(--teal) }
+.mini .fold { width:34px; height:34px; font-size:24px; border-radius:50% }
+.mini .branch .card .row:first-child { padding-right:34px }
+.small .card strong,.small .fold,.small .card .category { display:none }
+.foldHere { display:none; color:var(--teal); margin-top:12px; padding:6px 12px; min-height:40px; background:var(--mist); font-weight:550 }
+.small .foldHere,.phone .foldHere { display:flex }
+.small .card { padding:5px 11px 6px; border-width:3px; border-radius:18px }
+.small .card .row { font-size:26px; line-height:1.1; gap:9px }
+.small .card .row .icon { width:27px; height:27px }
+.small .card .code { display:block; font-size:25px }
+.small .card .short { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  line-height:1.02; font-size:32px; font-weight:620; letter-spacing:-.7px; overflow:hidden;
+  overflow-wrap:anywhere; text-wrap:balance; max-width:100% }
+.small .branch .card .row:first-child { padding-right:0 }
+.tiny .card .row { display:none }
+.tiny .card { justify-content:center; align-items:center; text-align:center; padding:1px 5px;
+  background:var(--tint); color:var(--kind); border:4px solid var(--kind) }
+.tiny .card .short { font-size:48px; letter-spacing:-1.3px }
+.tiny .card .short.long { font-size:43px }
+.tiny .card.methodology .short { font-size:34px }
+.tiny .card.hypothesis { color:#fff; background:#694093; border-color:#694093 }
+.tiny .card.hypothesis:hover { background:#563179; color:white }
+.tiny .card.research { color:white; background:#183b3b; border-color:#183b3b }
+.tiny .card[aria-pressed=true] { box-shadow:0 0 0 9px var(--teal) }
+.tiny .block { border-width:4px }
+.small #edges>path { stroke-width:3.7 }
+.tiny #edges>path { stroke-width:5.2 }
+.tiny #edges>path[stroke-dasharray] { stroke-dasharray:13 9 }
+/* At extreme zoom the diagram can be smaller than a line of readable text.
+   Keep a key in screen space without changing the map's coordinate system. */
+.micro #key:not(:empty) { display:flex; flex-wrap:wrap; justify-content:center; gap:6px;
+  padding:6px 10px 10px; max-height:min(144px,24dvh); overflow:auto; overscroll-behavior:contain }
+.micro #key button { background:white; border:1px solid #d6c7e6; box-shadow:0 1px 3px #331e4410;
+  font-size:13px; min-height:36px; max-width:100%; padding:4px 10px; color:#38274b }
+.micro #key button b { color:#694093; font-size:12px }
+.micro #key button:hover { background:#f4eefb }
+@media (max-height:500px) {
+  .micro #key:not(:empty) { flex-wrap:nowrap; justify-content:safe center; padding:3px 8px 6px }
+  .micro #key button { flex:none }
+}
+.micro .card .row:first-child { display:flex }
+.micro .card .code { font:650 61px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+.micro .card .short,.micro .card .row .icon,.micro .card .state { display:none }
+.micro .card.hypothesis .row,.micro .card.research .row { color:white }
+
+.phone { -webkit-text-size-adjust:100% }
+.phone header { padding:12px 16px 4px; border:none; flex-wrap:wrap; gap:8px }
+.phone h1 { order:3; flex-basis:100%; margin:0; border:0; padding:0; font-size:15px }
+.phone .brand svg { width:30px; height:30px; border-radius:9px }
+.phone main { position:relative; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+.phone #map { grid-template-rows:auto minmax(0,1fr) }
+.phone nav { align-items:center; padding:6px 12px 9px; gap:4px; background:white; border-bottom:1px solid var(--line) }
+.phone button .icon { width:20px; height:20px }
+.phone #find { display:flex; min-height:44px; width:44px }
+.phone #search,.phone.searching #zoom,.phone.searching #find { display:none }
+.phone.searching #search { display:flex; width:100%; padding:2px 3px 2px 12px; background:white }
+.phone #search input { flex:1; min-width:0; font-size:16px; height:44px }
+.phone #cancel { display:flex; width:44px; height:44px }
+.phone #results { top:54px; width:100%; overflow-wrap:anywhere; overscroll-behavior:contain; max-height:min(55dvh,420px) }
+.phone .legend { display:none }
+.phone #zoom { padding:2px; flex:0 1 auto }
+.phone #zoom button { width:clamp(36px,11.8vw,48px); height:44px }
+.phone #zoom #percent { width:54px; font-size:14px }
+.phone .fold::after { content:""; position:absolute; inset:-7px }
+.phone .fold { min-width:32px; min-height:32px; top:5px; right:6px; font-size:20px }
+.phone #panel { display:none }
+.phone.reading #panel { display:grid; position:absolute; inset:0; z-index:5; background:white; grid-template-rows:auto minmax(0,1fr) }
+.phone #back { display:flex; min-height:50px; border-radius:0; border-bottom:1px solid var(--line); justify-content:start; padding:0 14px; font-size:15px; color:var(--teal); font-weight:570 }
+.phone aside { border:0; padding:17px 18px 26px; font-size:16px }
+.phone aside .row,.phone .badge { font-size:13px }
+.phone aside h2 { font-size:22px; margin-top:5px }
+.phone aside h3 { font-size:16px }
+.phone .jump { padding:12px; min-height:48px }
+.phone .jump .row { flex-wrap:wrap }
+.phone .jump strong,.phone #inspector .evidence { font-size:15px; line-height:1.4 }
+.phone .history { min-height:44px; font-size:14px }
+.phone footer { flex-direction:column-reverse; gap:1px; padding:9px 16px 7px; background:white }
+.phone .timeline { width:100%; flex:auto }
+.phone .event { margin:0; font-size:13px; gap:8px; line-height:1.4 }
+.phone #progress { color:var(--teal); font-weight:600 }
+.phone #scrub { height:32px; touch-action:pan-y }
+.phone #scrub::-webkit-slider-thumb { height:19px; width:19px; box-shadow:0 0 0 1px var(--teal) }
+.phone #scrub::-moz-range-thumb { height:17px; width:17px }
+.phone .playback { gap:clamp(2px,2.7vw,18px) }
+.phone .playback button,.phone #play { width:44px; height:44px }
+.phone .playback .icon { width:22px; height:22px }
+@media (max-height:500px) {
+  header,.legend { display:none }
+  body { grid-template-rows:minmax(0,1fr) auto }
+  .phone nav { padding:3px 12px }
+  .phone #results { max-height:calc(100dvh - 74px) }
+}
+@media (min-width:560px) and (max-height:500px) {
+  .phone footer { flex-direction:row; gap:16px; padding:5px 12px }
+  .phone .playback { gap:3px }
+  .phone .timeline { flex:1 }
+
+}
+/* The author of a node and the agent editing it can be different. */
+header { position:relative; z-index:12 }
+#team { margin-left:auto; min-width:0 }
+#teamButton { border:1px solid var(--line); padding:7px 10px; color:var(--ink); font-size:13px;
+  min-height:36px; gap:7px; font-weight:580; background:white; white-space:nowrap; border-radius:10px }
+#teamButton[aria-expanded=true],#teamButton:hover { background:#f1f6f5 }
+#teamButton .count { background:#edf2f1; color:#48615d; font-size:12px; padding:1px 6px; border-radius:6px }
+#teamButton .icon:last-child { width:14px; height:14px }
+#roster { position:absolute; z-index:14; right:22px; top:calc(100% - 5px); width:min(366px,calc(100vw - 24px));
+  background:white; border:1px solid var(--line); border-radius:16px; padding:6px; max-height:min(70dvh,560px);
+  overflow:auto; overscroll-behavior:contain; box-shadow:0 12px 40px #19393621,0 2px 8px #1939360d }
+.member { justify-content:flex-start; text-align:left; width:100%; min-height:54px; padding:10px; gap:11px; border-radius:11px }
+.member[aria-pressed=true] { background:#e9f4f1; color:#005d51 }
+.member .copy { flex:1; min-width:0 }
+.member strong { display:block; font-size:14px; line-height:1.35; font-weight:600 }
+.member small { display:block; font-size:12px; color:#546a68; margin-top:3px }
+.member>.icon { color:var(--teal) }
+.avatar { flex:none; display:inline-flex; align-items:center; justify-content:center; padding:0 4px;
+  min-width:35px; height:35px; border-radius:11px; color:white; background:var(--actor,var(--teal)); font-size:13px; font-weight:650 }
+#teamButton .avatar { min-width:26px; height:22px; font-size:12px; border-radius:6px }
+#agentBar { display:flex; background:white; padding:7px 9px 7px 12px; border:1px solid var(--line);
+  border-radius:12px; margin:9px 18px 0; gap:9px; align-items:center; box-shadow:0 1px 4px #19393608 }
+#agentBar .summary { min-width:0; flex:1 }
+#agentName { display:block; font-size:14px; font-weight:620; letter-spacing:-.15px }
+#agentStats { display:flex; gap:10px; align-items:center; font-size:12px; line-height:1.5; color:#415759 }
+#agentStats span { display:flex; gap:5px; align-items:center; white-space:nowrap }
+#agentStats span::before { content:''; width:10px; height:8px; border-radius:3px; border:2px solid var(--actor) }
+#agentStats span:last-child::before { border-style:dashed }
+#agentNav { gap:3px; flex:none }
+#agentNav button { width:34px; height:34px; color:var(--teal) }
+#agentPage { font-size:12px; font-variant-numeric:tabular-nums; min-width:32px; text-align:center }
+#agentNav #agentClear { color:var(--ink); border-left:1px solid var(--line); margin-left:3px; border-radius:0 7px 7px 0 }
+.card[data-contribution=other]:not(:focus):not(:hover):not([aria-pressed=true]) { opacity:.28; filter:grayscale(.45) }
+.card[data-contribution=author],.card[data-contribution=editor] {
+  outline:var(--ring,3px) solid var(--actor); outline-offset:var(--ring,3px) }
+.card[data-contribution=editor] { outline-style:dashed }
+.small { --ring:5px }
+.tiny { --ring:7px }
+.micro { --ring:9px }
+.credits { margin-top:8px }
+.credit { color:var(--actor); background:#f4f7f7; font-weight:560; border-radius:7px; padding:4px 8px }
+.credit:hover { text-decoration:underline }
+.phone #teamButton { padding:5px 8px; min-height:38px; gap:6px }
+.phone #roster { top:54px; right:12px; max-height:calc(100dvh - 84px) }
+.phone #agentBar { padding:4px 7px 8px 12px; margin:0; border:0; border-bottom:1px solid var(--line); border-radius:0; gap:8px }
+.phone #agentName { font-size:13px }
+.phone #agentStats { font-size:11px; gap:7px }
+.phone #agentNav button { width:39px; height:42px }
+.phone .credit { min-height:36px }
+@media (max-width:380px) {
+  #agentBar>.avatar { display:none }
+  #agentNav { gap:0 }
+  .phone #agentNav button { width:34px }
+  .phone #teamButton>.icon:first-child { display:none }
+}
+@media (max-width:355px) {
+  .phone .brand svg { display:none }
+  .phone header { padding-inline:12px; gap:6px }
+  .phone #mode { padding-inline:7px }
+}
+@media (max-height:500px) {
+  header { display:flex; padding:0; height:0; position:absolute; right:0; left:0; top:0 }
+  header .brand,header h1,header #mode { display:none }
+  #team { position:absolute; right:72px; top:8px }
+  header #roster,.phone #roster { right:10px; top:51px; max-height:calc(100dvh - 61px) }
+  .searching #team,.reading #team { display:none }
+  .phone #agentBar { padding:0 12px }
+  .phone #agentBar .summary { display:flex; gap:16px; align-items:center }
+  .phone #agentStats { flex:none }
+  body:not(.phone) #team { top:16px; right:calc(clamp(315px,26vw,420px) + 252px) }
+}
+@media (max-height:500px) and (max-width:480px) {
+  body.phone { grid-template-rows:auto minmax(0,1fr) auto }
+  .phone header { height:auto; position:relative; padding:2px 12px }
+  .phone header .brand,.phone header #mode { display:flex }
+  .phone #team { position:static }
+  .phone #roster { top:42px }
+  .phone #agentStats { display:none }
+}
+/* Review highlights only the nodes that need attention. */
+#reviewToggle { margin-left:auto; padding:0 12px; color:#424f96; font-size:13px; font-weight:600; flex:none }
+#reviewToggle[aria-pressed=true] { color:white; background:#454e94; border-color:#454e94 }
+#reviewCount { display:block; min-width:19px; padding:1px 5px; font-size:12px; border-radius:12px; color:#842e0e; background:#ffe5cb }
+#reviewVersion,.reviewBack {
+  border:1px solid #d5d9ec; background:white; border-radius:8px; padding:5px 10px;
+  min-height:35px; color:#424f96; font-weight:590; cursor:pointer }
+[data-review],[data-purpose=unknown] { --tone:#53656b; --wash:#ecf0f1 }
+[data-review=critical] { --tone:#a51d35; --wash:#ffe7eb }
+[data-review=weak] { --tone:#944605; --wash:#fff0d6 }
+[data-review=adequate] { --tone:#175b85; --wash:#e5f2fb }
+[data-review=strong],[data-purpose=fulfilled] { --tone:#056548; --wash:#dbf6ed }
+[data-review=methodology] { --tone:#414e92; --wash:#ebedfc }
+[data-purpose=unfulfilled] { --tone:#87265d; --wash:#fce6f3 }
+[data-purpose=partial] { --tone:#564196; --wash:#eeeaff }
+.rating { display:inline-flex; align-items:center; font-size:12px; font-weight:620; line-height:1.35;
+  background:var(--wash); color:var(--tone); border-radius:5px; padding:2px 6px }
+.card[data-review] { --alert:#ad450f; outline:3px solid var(--alert); outline-offset:1px }
+.card[data-review=critical] { --alert:#ac1d36 }
+.card[data-review]:focus-visible { box-shadow:0 0 0 7px #78d5ce }
+.reviewMark { position:absolute; bottom:-16px; left:12px; display:flex; align-items:center;
+  border-radius:7px; color:white; background:var(--alert); padding:3px 8px; gap:4px;
+  font-weight:660; font-size:13px; line-height:1.2; pointer-events:none; box-shadow:0 0 0 2px white }
+.mini .reviewMark { font-size:18px; bottom:-20px }
+.small .reviewMark { font-size:24px; bottom:-22px }
+.tiny .card[data-review] { outline-width:6px }
+.tiny .card[data-review] .short { font-size:41px; margin-bottom:16px; line-height:1 }
+.tiny .reviewMark { font-size:42px; line-height:1; padding-block:0; bottom:-30px; border-radius:9px }
+.tiny .reviewMark .verbose { display:none }
+.purposeMark { position:absolute; bottom:-12px; right:12px; background:var(--wash); color:var(--tone);
+  border:1px solid currentColor; border-radius:12px; padding:2px 7px; font-size:12px; font-weight:650;
+  line-height:1.2; pointer-events:none; box-shadow:0 0 0 2px white }
+.mini .purposeMark { font-size:21px; bottom:-17px }
+.mini .purposeMark .verbose { display:none }
+.tiny .purposeMark { font-size:38px; bottom:-26px }
+.reviewHeading { display:flex; align-items:center; gap:8px; margin-bottom:7px }
+.reviewHeading h2 { font-size:19px; margin:0 }
+.reviewHeading button { margin-left:auto; width:33px; height:33px }
+#reviewVersion { font-size:13px; width:100%; margin-bottom:10px }
+#reviewPanel .identity { color:var(--muted); font-size:12px }
+#reviewPanel summary,#inspector .problem summary { cursor:pointer; padding:8px 0; color:#424f96; font-size:13px; font-weight:580 }
+#reviewPanel .reviewScores { display:flex; gap:8px; justify-content:space-between; margin:12px 0; padding:10px 0;
+  color:#516269; border-block:1px solid var(--line); font-variant-numeric:tabular-nums; font-size:12px }
+.reviewScores span { display:flex; flex-wrap:wrap; column-gap:4px; align-items:baseline }
+.reviewScores strong { font-weight:660; font-size:14px; color:var(--ink); white-space:nowrap }
+.reviewMethodology,.reviewPurpose { border-block:1px solid var(--line); margin:10px 0 4px }
+.reviewMethodology+.reviewPurpose { border-top:0; margin-top:0 }
+.reviewPurpose .counts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px }
+.purposeDetail { margin-top:12px; border-left:3px solid var(--tone); padding-left:10px }
+.purposeDetail h3 { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0 }
+.reviewMethodology summary strong { white-space:nowrap }
+.reviewMethodology .counts { display:block; font-size:13px; font-weight:450; line-height:1.5; color:#384c50 }
+.reviewMethodology .reviewLinks { margin-bottom:9px }
+.problem { padding:12px 0 6px; border-top:1px solid var(--line); font-size:14px }
+.problemTitle { display:flex; align-items:baseline; gap:8px }
+.problemTitle h3 { margin:0; line-height:1.3; font-size:15px; font-weight:640; letter-spacing:-.24px }
+.problemNumber { flex:none; background:#ffeddc; color:#9c390d; border-radius:7px; text-align:center;
+  font-size:13px; font-weight:680; line-height:23px; min-width:23px; padding-inline:4px }
+.problem[data-review=critical] .problemNumber { color:#a51d35; background:#ffe7eb }
+.problem .fix,#inspector .problem .fix { margin:5px 0 3px 31px; font-size:14px; line-height:1.45; color:#354d51 }
+.problemInfo { display:flex; align-items:flex-start; margin-left:31px; gap:10px; font-size:13px }
+.problemInfo .locate { flex:none; display:flex; align-items:center; padding:0 6px; min-height:32px;
+  color:var(--teal); background:#eef6f4; font-weight:570; max-width:66% }
+.locate .icon { width:14px; height:14px }
+.problemInfo:has(details[open]) { display:block }
+.problemInfo:has(details[open]) .locate { display:none }
+.problemInfo details { min-width:0 }
+.reviewHelp,.reviewItem,.reviewText { font-size:13px; white-space:pre-wrap; color:#384c50; line-height:1.5 }
+.reviewHelp p,.reviewText,.reviewItem p { margin:7px 0 }
+.reviewItem { padding:0 0 8px }
+.reviewItem .context { color:var(--muted); font-size:12px; margin:6px 0 }
+.reviewLinks { display:flex; gap:5px; flex-wrap:wrap; margin-top:9px }
+.reviewLinks button,.reviewStep { color:var(--teal); background:#eef6f4; padding:5px 7px; min-height:30px;
+  font-size:12px; max-width:100%; text-align:left }
+.reviewLinks .anchor { background:#12695e; color:white }
+.reviewStep { background:transparent; padding:4px 0; text-decoration:underline; text-underline-offset:3px }
+.reviewBack { margin:12px 0; font-size:13px }
+.reviewNotice { color:#4c5c71; font-size:13px; background:#f3f5fb; border-radius:8px; padding:10px; margin:10px 0 }
+.reviewNotice button { color:#424f96; margin-top:7px; font-weight:590 }
+.reviewFull h3 { margin:18px 0 8px; font-size:14px }
+.reviewFull select { border:1px solid var(--line); background:white; border-radius:7px; color:#424f96;
+  padding:6px; margin-bottom:8px; width:100%; min-height:36px }
+.phone .reviewFull select { min-height:44px }
+#reviewPanel .reviewRow>summary { display:flex; align-items:center; gap:6px; color:var(--ink);
+  justify-content:space-between; border-top:1px solid var(--line); line-height:1.35; font-weight:510 }
+.reviewRow .rating { flex:none }
+.reviewRow summary:before { content:'›'; color:#424f96; font-size:18px; line-height:1 }
+.reviewRow[open] summary:before { transform:rotate(90deg) }
+.reviewRow .name { flex:1 }
+.reviewFull .identity { margin:6px 0 }
+.phone #reviewToggle { min-height:44px; margin:0; padding:0 6px; gap:4px }
+.phone.searching #reviewToggle { display:none }
+.phone #reviewVersion { font-size:16px; min-height:44px }
+.phone .reviewBack,.phone .reviewLinks button,.phone .reviewStep,.phone .reviewHeading button,.phone .problemInfo .locate {
+  font-size:14px; min-height:44px }
+.phone #reviewPanel summary,.phone #inspector .problem summary { padding:11px 0; font-size:15px; min-height:44px }
+.phone .reviewItem,.phone .reviewNotice,.phone .reviewText,.phone .reviewHelp,
+.phone .problem .fix,.phone #inspector .problem .fix { font-size:15px }
+.phone .problemTitle h3 { font-size:16px }
+.phone .rating,.phone .reviewItem .context { font-size:13px }
+@media (max-width:450px) {
+  .phone #reviewToggle .icon { display:none }
+  .phone.withReviews #zoom button { width:clamp(29px,calc((100vw - 233px)/4),44px) }
+  .phone.withReviews #zoom #percent { width:44px; font-size:12px }
+}
+@media (max-width:342px) {
+  .phone #reviewToggle { padding:0 4px; font-size:12px }
+  .phone #reviewCount { display:none }
+  .phone.withReviews nav { padding-inline:5px }
+}
+@media (min-width:481px) and (max-height:500px) {
+  .phone.withReviews #zoom { margin-right:auto }
+  body:not(.phone).withReviews #reviewToggle .icon { display:none }
+  body:not(.phone).withReviews #team { right:calc(clamp(315px,26vw,420px) + 345px) }
+  body:not(.phone).withReviews #search { max-width:calc(100% - 490px) }
+}
+@media (min-width:481px) and (max-width:605px) and (max-height:500px) {
+  .phone.withReviews #reviewToggle .icon,.phone.withReviews #teamButton>.icon:first-child { display:none }
+  .phone.withReviews #zoom button { width:clamp(29px,calc((100vw - 385px)/4),48px) }
+  .phone.withReviews footer { flex-direction:row; gap:16px; padding:5px 12px }
+  .phone.withReviews .playback { gap:3px }
+  .phone.withReviews .timeline { flex:1 }
+}
+
+header a { color:#006e62; font-weight:620; font-size:15px; text-underline-offset:3px; white-space:nowrap; display:flex; align-items:center; min-height:36px }
+header a.brand { font-size:16px; letter-spacing:-.25px; text-decoration:none }
+header a:hover { text-decoration:underline }
+header #team { flex:none }
+.phone header a { font-size:14px; min-height:40px }
+.phone header .answer { margin-left:6px }
+@media (max-width:415px) {
+  .phone header #mode { display:none }
+  .phone header { padding-inline:10px; gap:5px }
+  .phone #teamButton { gap:4px; padding-inline:7px }
+}
+@media (max-height:500px) {
+  body { grid-template-rows:auto minmax(0,1fr) auto }
+  body header,body.phone header { height:auto; position:relative; padding:2px 10px }
+  header a.brand { display:flex }
+  body header #team,body.phone header #team { position:static }
+  .phone header h1 { flex:1; order:0 }
+  header h1 { display:block }
+  header #mode { display:none }
+}
+@media (max-width:480px) and (max-height:500px) {
+  .phone header h1 { flex-basis:100%; order:3 }
+}
+</style>
+<noscript><style>body>header,body>main,body>footer{display:none!important}</style></noscript>
+</head>
+<body>
+<noscript lang="cs"><p style="padding:20px">Mapa A · ultra vyžaduje JavaScript. <a href="answer.html">Přečíst odpověď</a> · <a href="../">Srovnání</a></p></noscript>
+<header>
+  <a class="brand" lang="cs" href="../">← Srovnání</a>
+  <h1 class="ellipsis" id="heading">A · ultra</h1>
+  <a class="answer" lang="cs" href="answer.html">Odpověď</a>
+  <div id="team">
+    <button id="teamButton" aria-controls="roster" aria-expanded="false"></button>
+    <div id="roster" role="group" aria-label="Agent contributions" hidden></div>
+  </div>
+  <span id="mode" class="row">Trace</span>
+</header>
+<main>
+  <div id="map">
+    <div id="tools">
+    <nav aria-label="Map controls">
+      <div id="search" class="group">
+        <input type="search" id="query" placeholder="Search by title or ID" aria-label="Search by title or ID" autocomplete="off" enterkeyhint="search">
+        <button id="cancel" title="Close search"></button>
+        <div id="results" hidden></div>
+      </div>
+      <button id="reviewToggle" class="group" aria-pressed="false" aria-controls="reviewPanel" title="Research review" hidden>Review<span id="reviewCount" hidden></span></button>
+      <div class="group" id="zoom">
+        <button id="minus" title="Zoom out"></button>
+        <button id="percent" title="Reset zoom"></button>
+        <button id="plus" title="Zoom in"></button>
+        <button id="fit" title="Fit map to screen"></button>
+        <button id="branches" title="Collapse branches"></button>
+      </div>
+      <button id="find" title="Find a node"></button>
+    </nav>
+    <div id="agentBar" hidden>
+      <span class="avatar" id="agentTag"></span>
+      <div class="summary">
+        <span class="ellipsis" id="agentName"></span>
+        <div id="agentStats"></div>
+      </div>
+      <div class="row" id="agentNav">
+        <button id="agentPrev" title="Previous node by this agent"></button>
+        <span id="agentPage" aria-live="polite"></span>
+        <button id="agentNext" title="Next node by this agent"></button>
+        <button id="agentClear" title="Show all agents"></button>
+      </div>
+    </div>
+    </div>
+    <div id="viewport" tabindex="0" role="region" aria-label="Research map">
+      <div id="space"><div id="tree"></div></div>
+    </div>
+    <div id="key" role="group" aria-label="Hypotheses on the map"></div>
+    <div class="legend"><strong>Research flow →</strong><i></i><span>Dependency</span><i class="branch"></i><span>Branch</span><i class="extra"></i><span>Other links to the selected node</span></div>
+  </div>
+  <div id="panel">
+    <button id="back"></button>
+    <aside id="inspector" aria-label="Node details"></aside>
+    <aside id="reviewPanel" aria-label="Research review" hidden>
+      <div class="reviewHeading">
+        <h2 id="reviewHeading">Research review</h2>
+        <button id="reviewClose" title="Close review"></button>
+      </div>
+      <select id="reviewVersion" aria-label="Review version" hidden></select>
+      <div id="reviewContent"></div>
+    </aside>
+  </div>
+</main>
+<footer>
+  <div class="row playback">
+    <button id="first" title="Go to first event"></button>
+    <button id="prev" title="Previous event (←)"></button>
+    <button id="play" title="Play (Space)"></button>
+    <button id="next" title="Next event (→)"></button>
+    <button id="last" title="Go to latest event"></button>
+  </div>
+  <div class="timeline">
+    <div class="event"><time id="stamp"></time><span id="eventText" class="ellipsis"></span><span id="progress"></span></div>
+    <input id="scrub" type="range" min="1" step="1" aria-label="Research timeline">
+  </div>
+</footer>
+<script type="application/json" id="trace-data">{"events": [{"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 1, "at": "2026-12-23T20:11:56.524879+00:00", "agent": "A1", "action": "create", "node": {"id": "R1", "parent": null, "type": "research", "author": "A1", "status": "active", "outcome": null, "title": "Functional review of dbader/schedule", "detail": "", "relations": [], "evidence": [], "task": "What functional bugs are present in the current public dbader/schedule repository?", "purpose": "Give the maintainer actionable, well-supported bug reports without changing the checkout."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 2, "at": "2026-12-23T20:11:56.525127+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.M1", "parent": "R1", "type": "methodology", "author": "A1", "status": "completed", "outcome": null, "title": "Research plan", "detail": "Shallow-clone the repository, compare the code with its current documentation and tests, probe edge cases using isolated examples, and check the strongest findings against the intended behavior.", "relations": [{"type": "plans", "target": "R1"}], "evidence": [], "short_title": "Methodology", "task": "Shallow-clone the repository, compare the code with its current documentation and tests, probe edge cases using isolated examples, and check the strongest findings against the intended behavior.", "purpose": "Reproducible failures and the documented API distinguish defects from deliberate scheduling policies."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 3, "at": "2026-12-23T20:12:01.993413+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V1", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Identify the review snapshot", "detail": "", "relations": [], "evidence": [], "task": "Clone the given URL at depth one and inventory its source, tests and documentation.", "purpose": "Establish which behavior and tests can be checked in this workspace."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 4, "at": "2026-12-23T20:12:11.162175+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V1", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Identify the review snapshot", "detail": "", "relations": [], "evidence": [{"source": "git -C ./repo rev-parse HEAD", "note": "82a43db1b938d8fdf60103bd41f329e06c8d3651"}], "task": "Clone the given URL at depth one and inventory its source, tests and documentation.", "purpose": "Establish which behavior and tests can be checked in this workspace.", "result": "Cloned the given URL at depth one. The library is in schedule/__init__.py, with a single test module and topic-specific documentation."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 5, "at": "2026-12-23T20:12:11.231713+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.Q1", "parent": "R1", "type": "question", "author": "A1", "status": "active", "outcome": null, "title": "Time zone behavior", "detail": "", "relations": [{"type": "decomposes", "target": "R1"}, {"type": "derives_from", "target": "R1.V1"}], "evidence": [], "task": "Check time-zone and daylight saving calculations against the documented behavior.", "purpose": "Identify misfires or exceptions in valid schedules with time zones."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 6, "at": "2026-12-23T20:12:11.300879+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.Q2", "parent": "R1", "type": "question", "author": "A1", "status": "active", "outcome": null, "title": "Clock strings and recurring times", "detail": "", "relations": [{"type": "decomposes", "target": "R1"}, {"type": "derives_from", "target": "R1.V1"}], "evidence": [], "task": "Check .at() string parsing, recurring clock times, weekly schedules and interval handling without time zones.", "purpose": "Find ordinary valid schedules that fire at incorrect times or cannot be registered, and incorrect validation."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 7, "at": "2026-12-23T20:12:14.022916+00:00", "agent": "A1", "action": "delegate", "delegation": {"id": "A2", "parent": "A1", "scope": "R1.Q1", "context": ["R1.V1", "R1.M1"]}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 8, "at": "2026-12-23T20:12:14.092061+00:00", "agent": "A1", "action": "delegate", "delegation": {"id": "A3", "parent": "A1", "scope": "R1.Q2", "context": ["R1.V1", "R1.M1"]}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 9, "at": "2026-12-23T20:12:46.017174+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V2", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Baseline tests and API contracts", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V1"}], "evidence": [], "task": "Read the scheduler and its public contracts, check local dependencies and run the applicable current tests without creating checkout files.", "purpose": "Establish a baseline for distinguishing new reproductions from behavior already covered by tests."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 10, "at": "2026-12-23T20:12:47.465843+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.Q2.V1", "parent": "R1.Q2", "type": "verification", "author": "A3", "status": "active", "outcome": null, "title": "Compare recurrence contracts", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V1"}], "evidence": [], "task": "Read the time parser and next-run calculation alongside examples and existing tests for time and interval semantics.", "purpose": "Locate supported forms with conflicting behavior and separate them from decisions documented in the project."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 11, "at": "2026-12-23T20:12:56.273685+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.Q1.V1", "parent": "R1.Q1", "type": "verification", "author": "A2", "status": "active", "outcome": null, "title": "Compare zone handling with documented contracts", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V1"}], "evidence": [], "task": "Inspect .at() parsing, scheduling, and clock comparisons alongside time zone examples and tests.", "purpose": "Identify promised behaviors and determine which transitions need isolated checks."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 12, "at": "2026-12-23T20:13:14.169076+00:00", "agent": "A3", "action": "update", "node": {"id": "R1.Q2.V1", "parent": "R1.Q2", "type": "verification", "author": "A3", "status": "completed", "outcome": null, "title": "Compare recurrence contracts", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V1"}], "evidence": [{"source": "repo/schedule/__init__.py:380–455,561–574,709–735", "note": "The random range is sampled before period calculation. Only the base interval is checked by weekday properties."}, {"source": "repo/docs/examples.rst:18–43; repo/test_schedule.py:1453–1478", "note": "The example predicts 06:20:30 from 02:00 for every five hours, while the two-day test requires a full two-day advance from the aligned time."}, {"source": "repo/test_schedule.py:126–188,390–461,1427–1451", "note": "Tests reject multi-week weekday schedules and cover ordinary same-day, next-week and single-unit at-time formats."}], "task": "Read the time parser and next-run calculation alongside examples and existing tests for time and interval semantics.", "purpose": "Locate supported forms with conflicting behavior and separate them from decisions documented in the project.", "result": "The scheduler adds the chosen period repeatedly until the candidate is in the future, without a lower bound. Weekday properties reject an interval above one but do not consult the random upper bound. The five-hour example conflicts with the full-period rule asserted in the multi-day test."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 13, "at": "2026-12-23T20:13:14.238315+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.Q2.V2", "parent": "R1.Q2", "type": "verification", "author": "A3", "status": "active", "outcome": null, "title": "Bound nonpositive interval probes", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.V1"}], "evidence": [], "task": "Register zero and negative intervals with a timeout, test a randomized zero on rescheduling and compare with a positive interval control.", "purpose": "Establish whether the scheduler can block the caller, including after a successful registration."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 14, "at": "2026-12-23T20:13:14.307627+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.Q2.V3", "parent": "R1.Q2", "type": "verification", "author": "A3", "status": "active", "outcome": null, "title": "Compare weekday and hourly calculations", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.V1"}], "evidence": [], "task": "Freeze the clock, force each endpoint of an integer range, and observe weekday acceptance and first scheduled dates. Check the documented five-hour example and ordinary time formats.", "purpose": "Separate disagreements in examples from violations of the supported scheduling contract."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 15, "at": "2026-12-23T20:13:15.180479+00:00", "agent": "A2", "action": "update", "node": {"id": "R1.Q1.V1", "parent": "R1.Q1", "type": "verification", "author": "A2", "status": "completed", "outcome": null, "title": "Compare zone handling with documented contracts", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V1"}], "evidence": [{"source": "repo/docs/timezones.rst:26–55", "note": "Time-zone-aware jobs honor DST, including the 02:30 → 03:30 → 02:30 example."}, {"source": "repo/test_schedule.py:647–683", "note": "The gap test first runs the callback the day after the gap. The overlap test schedules only the first occurrence of local 02:30."}, {"source": "repo/schedule/__init__.py:204–206,666–672,716–748,765–817", "note": "The code normalizes before moving forward by a period, and removes the offset before comparisons."}], "task": "Inspect .at() parsing, scheduling, and clock comparisons alongside time zone examples and tests.", "purpose": "Identify promised behaviors and determine which transitions need isolated checks.", "result": "The docs require one shifted spring occurrence and the original wall time the following day. Tests reschedule on the next day, skipping the actual shifted run. Time-zone-aware calculations become naive at storage, and both dispatch and idle time compare naive values."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 16, "at": "2026-12-23T20:13:15.250032+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.Q1.V2", "parent": "R1.Q1", "type": "verification", "author": "A2", "status": "active", "outcome": null, "title": "Exercise real dispatch at both time changes", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V1"}], "evidence": [], "task": "Use the checkout’s clock helper to run pending jobs on the transition day and inspect the next run and callback count.", "purpose": "Distinguish errors that affect job execution from naive datetime display choices."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 17, "at": "2026-12-23T20:13:21.741473+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V2", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Baseline tests and API contracts", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V1"}], "evidence": [{"source": "PYTHONPATH=./repo python3 -B -m unittest test_schedule", "note": "Ran the same test module with both installed interpreters."}, {"source": "repo/test_schedule.py:39-106", "note": "Mock time includes local timezone and fold, and timezone tests skip if pytz is missing."}, {"source": "repo/docs/index.rst:48-62, repo/docs/exception-handling.rst:1-5, repo/schedule/__init__.py:89-101", "note": "Excluded exact execution timing, long-running job drift, exception propagation and no missed-run replay from defect criteria."}], "task": "Read the scheduler and its public contracts, check local dependencies and run the applicable current tests without creating checkout files.", "purpose": "Establish a baseline for distinguishing new reproductions from behavior already covered by tests.", "result": "All 81 tests passed on Python 3.12.16 with pytz. Python 3.9.6 without pytz passed 40 and skipped 41. The tests use unittest and provide a mock_datetime context for reproducible probes."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 18, "at": "2026-12-23T20:13:21.827297+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H1", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "Cancellation leaves callbacks in the current batch", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Test whether one job can unschedule another before it starts in a dispatch pass.", "purpose": "The documented clear(tag) guarantee is violated if a removed callback still performs its work.", "short_title": "Mid-batch cancellation"}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 19, "at": "2026-12-23T20:13:21.908263+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H2", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "The first computed run bypasses the deadline check", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Determine how the scheduler handles a job with no possible run before its deadline.", "purpose": "Incorrect next-run information can keep an idle worker alive for days.", "short_title": "Deadline on registration"}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 20, "at": "2026-12-23T20:13:21.984232+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H3", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "run_all delays returning after the last job", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Count the sleeps requested for zero, one and several callbacks.", "purpose": "An extra delay blocks the caller and can postpone its next run_pending poll.", "short_title": "Unnecessary final delay"}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 21, "at": "2026-12-23T20:13:22.064897+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H4", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "Naive idle time disagrees with real wait across local DST", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Compare the advertised wait with the elapsed interval to a zoned job through local clock changes.", "purpose": "The documented idle loop uses this interval directly in time.sleep, so an inflated value delays actual execution.", "short_title": "Elapsed idle time"}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 22, "at": "2026-12-23T20:13:30.743442+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H1.V1", "parent": "R1.H1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Remove a later job during dispatch", "detail": "", "relations": [{"type": "tests", "target": "R1.H1"}], "evidence": [], "task": "Schedule two jobs due in order, have the first cancel the second by tag or handle, and record the called functions and registry.", "purpose": "Separate effects of actual unscheduling from effects of a stale dispatch list, with and without a control."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 23, "at": "2026-12-23T20:13:30.815987+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H2.V1", "parent": "R1.H2", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Inspect registration and polling around the cutoff", "detail": "", "relations": [{"type": "tests", "target": "R1.H2"}], "evidence": [], "task": "Freeze the clock, set a ten-minute cutoff for a weekly job, poll after the cutoff, and compare the equality boundary.", "purpose": "Check whether the promised cancellation applies at registration and whether the callback ever executes."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 24, "at": "2026-12-23T20:13:30.885914+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H3.V1", "parent": "R1.H3", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Inspect actual sleep calls", "detail": "", "relations": [{"type": "tests", "target": "R1.H3"}], "evidence": [], "task": "Replace time.sleep with a recorder and call run_all with a nonzero delay on varying job counts.", "purpose": "Distinguish a delay between jobs from one after all work is complete."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 25, "at": "2026-12-23T20:13:30.957861+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H4.V1", "parent": "R1.H4", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Simulate the documented sleep loop", "detail": "", "relations": [{"type": "tests", "target": "R1.H4"}], "evidence": [], "task": "Use the repository mock clock with a Berlin host, measure spring and fall waits for UTC jobs and compare to UTC elapsed time.", "purpose": "Check that the test controls for the host zone and uses a job for which DST handling is promised."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 26, "at": "2026-12-23T20:13:32.155165+00:00", "agent": "A3", "action": "update", "node": {"id": "R1.Q2.V2", "parent": "R1.Q2", "type": "verification", "author": "A3", "status": "completed", "outcome": null, "title": "Bound nonpositive interval probes", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.V1"}], "evidence": [{"source": "Python 3 -B, signal.setitimer(ITIMER_REAL, 0.2) around each call; inspect _schedule_next_run frame in alarm handler", "note": "Use schedule.every(n).seconds.do(lambda: None) for n=1,0,-1. For the randomized case patch schedule.random.randint with side_effect=[1,0] and call job.run()."}, {"source": "repo/schedule/__init__.py:655–663,691–693,709–734", "note": "Registration and rescheduling both enter the loop, which has no way to advance for a zero duration."}], "task": "Register zero and negative intervals with a timeout, test a randomized zero on rescheduling and compare with a positive interval control.", "purpose": "Establish whether the scheduler can block the caller, including after a successful registration.", "result": "A 200 ms alarm interrupted every(0).seconds.do() at line 733 with a zero period and next_run == now. A negative one-second interval was also still looping and had moved months backward. One second returned immediately. For every(0).to(1).seconds, forced draws 1 then 0 registered the job, ran the callback and then timed out at line 734 while rescheduling."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 27, "at": "2026-12-23T20:13:32.225153+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.Q2.F1", "parent": "R1.Q2", "type": "finding", "author": "A3", "status": "completed", "outcome": null, "title": "Zero intervals freeze the scheduler", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.V2"}], "evidence": [], "task": "Assess the effect of zero and negative intervals on callers.", "purpose": "A configuration error should fail before registration rather than blocking a scheduling loop.", "result": "Nonpositive intervals enter an unbounded or backward loop during registration or later random rescheduling. Reject nonpositive lower bounds before drawing a random interval and guard against zero-length periods before the loop."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 28, "at": "2026-12-23T20:13:42.436630+00:00", "agent": "A2", "action": "update", "node": {"id": "R1.Q1.V2", "parent": "R1.Q1", "type": "verification", "author": "A2", "status": "completed", "outcome": null, "title": "Exercise real dispatch at both time changes", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V1"}], "evidence": [{"source": "repo/test_schedule.py:22–30,39–93, mock_datetime with TZ_BERLIN", "note": "From 2024-03-30 12:00 register every().day.at(\"02:30\", \"Europe/Berlin\"). Poll March 31 at 03:30 then April 1 at 01:30 and 02:30. Callback count after each was 1, 2, 3."}, {"source": "repo/test_schedule.py:22–30,39–93, mock_datetime with TZ_BERLIN", "note": "At 2024-10-27 02:10 fold=0 schedule daily 01:30 UTC. idle_seconds returned 1200, actual wait 4800. Calls to run_pending at 02:30:00, :01 and :02 fold=0 all fired. 02:30 fold=1 fired again."}], "task": "Use the checkout’s clock helper to run pending jobs on the transition day and inspect the next run and callback count.", "purpose": "Distinguish errors that affect job execution from naive datetime display choices.", "result": "Confirmed two distinct execution failures using Python 3.12.16 and installed pytz 2026.6. A Berlin daily run shifted to 03:30 on March 31 scheduled 01:30 on April 1, then ran again at 02:30. A UTC 01:30 daily run on October 27 fired on each early poll during the first Berlin 02:30, then once at its actual UTC time."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 29, "at": "2026-12-23T20:13:42.523367+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.Q1.F1", "parent": "R1.Q1", "type": "finding", "author": "A2", "status": "completed", "outcome": null, "title": "Repeated dispatch in the host’s autumn overlap", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V2"}], "evidence": [{"source": "repo/schedule/__init__.py:666–672,716–748,198–206", "note": "A local naive deadline is used for both due checks and subtraction."}, {"source": "repo/docs/timezones.rst:26–37", "note": "Public timestamps are local and naive, but timezone schedules must still honor clock changes."}], "task": "Identify why UTC callbacks fired on every early poll.", "purpose": "Avoid repeated side effects for a job intended to run once daily.", "result": "Converting a UTC target to a naive local time loses which occurrence in a repeated hour it belongs to. should_run returns true an hour early, while each reschedule chooses the same still-future UTC target. Keep the target instant for comparisons, ordering, and elapsed-time calculations."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 30, "at": "2026-12-23T20:13:42.603203+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.Q1.F2", "parent": "R1.Q1", "type": "finding", "author": "A2", "status": "completed", "outcome": null, "title": "Extra run after a spring gap", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V2"}], "evidence": [{"source": "repo/schedule/__init__.py:726–738,765–769,802–817", "note": "The first correction precedes the addition of a day, so the subsequent correction preserves 01:30."}, {"source": "repo/docs/timezones.rst:41–45 and repo/test_schedule.py:647–664", "note": "The example promises 02:30 the next day. The test only runs the job on the next day at 01:30."}], "task": "Identify why the next day inherited a displaced wall time.", "purpose": "Ensure the date after the gap has only the documented occurrence.", "result": "At 03:30 CEST, applying 02:30 on the gap date normalizes backward to 01:30 CET before adding a day. That displaced hour carries over, causing an extra 01:30 run before the requested 02:30. Rebuild the requested wall time on each candidate date."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 31, "at": "2026-12-23T20:14:05.916153+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.Q1.V3", "parent": "R1.Q1", "type": "verification", "author": "A2", "status": "active", "outcome": null, "title": "Isolate transitions in the job and host zones", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V2"}], "evidence": [], "task": "Check a long callback through the Berlin overlap on a UTC host, then calculate the sleep time for an unambiguous UTC target on a Berlin host at spring-forward.", "purpose": "Separate loss of host-zone information from repetition of the same requested job-zone wall time."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 32, "at": "2026-12-23T20:14:10.841070+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H1.V1", "parent": "R1.H1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Remove a later job during dispatch", "detail": "", "relations": [{"type": "tests", "target": "R1.H1"}, {"type": "supports", "target": "R1.H1"}], "evidence": [{"source": "repo/schedule/__init__.py:99-101,118-120,143-158,172-175", "note": "Both loops consume snapshots, and _run_job unconditionally invokes the job."}, {"source": "repo/test_schedule.py:39-94 with Scheduler, 2024-01-01 10:00:00 to 10:00:02", "note": "Register a one-second callback before a two-second callback tagged data. When the former calls clear('data'), cancel_job(second), or clear(), both callbacks still run. With no cancellation both run and both remain registered."}], "task": "Schedule two jobs due in order, have the first cancel the second by tag or handle, and record the called functions and registry.", "purpose": "Separate effects of actual unscheduling from effects of a stale dispatch list, with and without a control.", "result": "Both dispatch methods called the second job and updated its last_run after the first callback removed it. The registry no longer contained that job before the second callback started."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 33, "at": "2026-12-23T20:14:10.911064+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H1", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "confirmed", "title": "Cancellation leaves callbacks in the current batch", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [{"source": "repo/docs/examples.rst:183-202", "note": "Clearing a tag is documented to prevent those jobs from running again."}], "task": "Test whether one job can unschedule another before it starts in a dispatch pass.", "purpose": "The documented clear(tag) guarantee is violated if a removed callback still performs its work.", "short_title": "Mid-batch cancellation", "result": "Both run_pending and run_all dispatch canceled jobs in the current batch."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 34, "at": "2026-12-23T20:14:10.980727+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H2.V1", "parent": "R1.H2", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Inspect registration and polling around the cutoff", "detail": "", "relations": [{"type": "tests", "target": "R1.H2"}, {"type": "supports", "target": "R1.H2"}], "evidence": [{"source": "repo/schedule/__init__.py:583-586,655-664,671-672,686-698", "note": "Registration appends unconditionally and the pre-run deadline check is reached only for due jobs when polling."}, {"source": "repo/test_schedule.py:39-94,366-388", "note": "With mock_datetime on 2024-01-01 use every().week.until('10:10').do(callback) and poll at 10:10, 10:11 and Jan 8 10:00. Repeat with every(10).minutes for equality."}], "task": "Freeze the clock, set a ten-minute cutoff for a weekly job, poll after the cutoff, and compare the equality boundary.", "purpose": "Check whether the promised cancellation applies at registration and whether the callback ever executes.", "result": "A weekly job registered at 10:00 with a deadline of 10:10 was still scheduled at 10:11 with idle_seconds of 604140. It was removed a week later without execution. A control job due at exactly 10:10 executed once and was removed."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 35, "at": "2026-12-23T20:14:11.050602+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H2", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "confirmed", "title": "The first computed run bypasses the deadline check", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Determine how the scheduler handles a job with no possible run before its deadline.", "purpose": "Incorrect next-run information can keep an idle worker alive for days.", "short_title": "Deadline on registration", "result": "The deadline is only applied at execution and rescheduling. The initial next run can be an impossible one even after the job expires."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 36, "at": "2026-12-23T20:14:11.120449+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H3.V1", "parent": "R1.H3", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Inspect actual sleep calls", "detail": "", "relations": [{"type": "tests", "target": "R1.H3"}, {"type": "supports", "target": "R1.H3"}], "evidence": [{"source": "repo/schedule/__init__.py:103-120", "note": "Each iteration ends with an unconditional sleep."}, {"source": "unittest.mock.patch('schedule.time.sleep', recorder), Scheduler.run_all(delay_seconds=10)", "note": "Three jobs produced call 0, sleep 10, call 1, sleep 10, call 2, sleep 10."}], "task": "Replace time.sleep with a recorder and call run_all with a nonzero delay on varying job counts.", "purpose": "Distinguish a delay between jobs from one after all work is complete.", "result": "For 0, 1 and 3 jobs the scheduler requested 0, 1 and 3 sleeps respectively, with a final sleep after the last callback in each nonempty batch."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 37, "at": "2026-12-23T20:14:11.189778+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H3", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "confirmed", "title": "run_all delays returning after the last job", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [{"source": "repo/docs/examples.rst:294-296", "note": "A delay between jobs is documented."}], "task": "Count the sleeps requested for zero, one and several callbacks.", "purpose": "An extra delay blocks the caller and can postpone its next run_pending poll.", "short_title": "Unnecessary final delay", "result": "The last delay adds a full unnecessary interval, even for one job."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 38, "at": "2026-12-23T20:14:15.875691+00:00", "agent": "A3", "action": "update", "node": {"id": "R1.Q2.V3", "parent": "R1.Q2", "type": "verification", "author": "A3", "status": "completed", "outcome": null, "title": "Compare weekday and hourly calculations", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.V1"}], "evidence": [{"source": "repo/schedule/__init__.py:380–389,561–574,709–734; repo/test_schedule.py:126–188", "note": "Only the base interval is validated. With a larger sample the scheduler first moves to the next weekday, then adds the full sampled number of weeks."}, {"source": "Python 3 -B, fixed datetime.now at 2026-12-20 02:00, schedule.random.randint forced to [1,2]", "note": "s.every(1).to(2).monday.at('23:59:59').do(lambda: None) was due Dec 21. Calling s.run_pending() Dec 22 at 00:00 set next_run to Jan 11 at 23:59:59, a gap of 20 days and 23:59:59."}, {"source": "repo/docs/examples.rst:32–34; repo/test_schedule.py:1453–1478; Python 3 -B fixed datetime.now at 02:00", "note": "every(5).hours.at('20:30') gives 07:20:30, one hour later than the example. The two-day control advanced the full two days."}], "task": "Freeze the clock, force each endpoint of an integer range, and observe weekday acceptance and first scheduled dates. Check the documented five-hour example and ordinary time formats.", "purpose": "Separate disagreements in examples from violations of the supported scheduling contract.", "result": "Both orders of monday and to(2) accept a 1–2 week range even though every(2).monday raises IntervalError. For a Sunday start, the upper endpoint selected a Monday 15 days later. A one-second polling delay across midnight produced nearly 21 days between actual execution and the next Monday run. The hourly example returned 07:20:30, consistent with the two-day test. Other checked single-unit formats and weekday boundaries matched the documented behavior."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 39, "at": "2026-12-23T20:14:15.946241+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.Q2.F2", "parent": "R1.Q2", "type": "finding", "author": "A3", "status": "completed", "outcome": null, "title": "Weekday validation misses random intervals", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.V3"}], "evidence": [], "task": "Assess whether randomized jobs honor the restriction on named weekdays.", "purpose": "A job accepted as weekly can skip an additional week when a poll crosses midnight.", "result": "A lower bound of 1 evades the weekday guard even with an upper bound of 2. A one-second delay extended a 1–2 week schedule to nearly 21 days. Validate the entire range when scheduling a named weekday, regardless of builder call order."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 40, "at": "2026-12-23T20:14:16.016089+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.Q2.F3", "parent": "R1.Q2", "type": "finding", "author": "A3", "status": "completed", "outcome": null, "title": "Hourly example is an hour early", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.V3"}], "evidence": [], "task": "Check the documented first run for a five-hour interval.", "purpose": "Allow callers to predict the first execution correctly.", "result": "At 02:00 the example yields 07:20:30. The implementation and existing two-day test support adding a full period, so the example predicting 06:20:30 appears erroneous."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 41, "at": "2026-12-23T20:14:28.030044+00:00", "agent": "A3", "action": "update", "node": {"id": "R1.Q2", "parent": "R1", "type": "question", "author": "A1", "status": "completed", "outcome": null, "title": "Clock strings and recurring times", "detail": "", "relations": [{"type": "decomposes", "target": "R1"}, {"type": "derives_from", "target": "R1.V1"}, {"type": "derives_from", "target": "R1.Q2.F1"}, {"type": "derives_from", "target": "R1.Q2.F2"}, {"type": "derives_from", "target": "R1.Q2.F3"}], "evidence": [], "task": "Check .at() string parsing, recurring clock times, weekly schedules and interval handling without time zones.", "purpose": "Find ordinary valid schedules that fire at incorrect times or cannot be registered, and incorrect validation.", "result": "Registration or rescheduling can block on nonpositive intervals. Randomized weekday jobs evade the multi-week restriction and can exceed their upper bound. Single-unit times and basic weekday behavior matched tests, while the five-hour documentation example predicts an execution one hour too early."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 42, "at": "2026-12-23T20:14:40.095028+00:00", "agent": "A2", "action": "update", "node": {"id": "R1.Q1.V3", "parent": "R1.Q1", "type": "verification", "author": "A2", "status": "completed", "outcome": null, "title": "Isolate transitions in the job and host zones", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V2"}], "evidence": [{"source": "repo/test_schedule.py:39–93, mock_datetime with TZ_UTC", "note": "At 2024-10-27 00:59:58 UTC schedule daily 02:59:59 Europe/Berlin. Poll one second later. Advance the clock by two seconds in the callback. The next run was 01:59:59 UTC that day, and polling then ran the callback again at 02:59:59 CET after 02:59:59 CEST."}, {"source": "repo/test_schedule.py:39–93, mock_datetime with TZ_BERLIN", "note": "From 2024-03-31 01:30 CET schedule daily 01:30 UTC. Local target was 03:30 CEST, elapsed 3600 seconds by timestamp subtraction, but Scheduler.idle_seconds was 7200."}], "task": "Check a long callback through the Berlin overlap on a UTC host, then calculate the sleep time for an unambiguous UTC target on a Berlin host at spring-forward.", "purpose": "Separate loss of host-zone information from repetition of the same requested job-zone wall time.", "result": "A job-zone overlap can duplicate execution on a UTC host if the callback crosses the transition. Conversely, on a Berlin host, idle_seconds overstates the elapsed wait to an unambiguous UTC target by one hour in spring."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 43, "at": "2026-12-23T20:14:40.166184+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.Q1.F3", "parent": "R1.Q1", "type": "finding", "author": "A2", "status": "completed", "outcome": null, "title": "A callback spanning fall-back runs twice", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V3"}], "evidence": [{"source": "repo/schedule/__init__.py:691–693,716–734,765–769", "note": "Rescheduling uses the post-callback clock and does not resolve ambiguous times to their first occurrence."}, {"source": "repo/docs/timezones.rst:50–55", "note": "The clock-back example promises only the first occurrence."}], "task": "Identify how a UTC host schedules a second occurrence of a Berlin job.", "purpose": "Distinguish a job-zone defect from the host-zone comparison error.", "result": "When the callback finishes just after the target zone rolls back, .replace() uses the second occurrence’s offset. The loop sees a future instant and schedules the same daily wall time a second time. Construct the first occurrence explicitly before testing whether it has passed."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 44, "at": "2026-12-23T20:14:40.241264+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.Q1.F4", "parent": "R1.Q1", "type": "finding", "author": "A2", "status": "completed", "outcome": null, "title": "Spring-forward sleep is too long", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.V3"}], "evidence": [{"source": "repo/schedule/__init__.py:198–206", "note": "idle_seconds uses local datetime subtraction."}, {"source": "repo/docs/examples.rst:247–272", "note": "Users are instructed to sleep for the calculated number of seconds."}], "task": "Assess the documented sleep pattern over a host clock jump.", "purpose": "Detect late dispatch even when the target wall time is unambiguous.", "result": "The scheduler subtracts naive local dates when computing idle_seconds. Across a one-hour spring transition the documented sleep loop can oversleep by an hour even if the target is an unambiguous UTC time. Use elapsed time to the stored instant for time-zone jobs."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 45, "at": "2026-12-23T20:14:40.312565+00:00", "agent": "A2", "action": "update", "node": {"id": "R1.Q1", "parent": "R1", "type": "question", "author": "A1", "status": "completed", "outcome": null, "title": "Time zone behavior", "detail": "", "relations": [{"type": "decomposes", "target": "R1"}, {"type": "derives_from", "target": "R1.V1"}, {"type": "derives_from", "target": "R1.Q1.F1"}, {"type": "derives_from", "target": "R1.Q1.F2"}, {"type": "derives_from", "target": "R1.Q1.F3"}, {"type": "derives_from", "target": "R1.Q1.F4"}], "evidence": [], "task": "Check time-zone and daylight saving calculations against the documented behavior.", "purpose": "Identify misfires or exceptions in valid schedules with time zones.", "result": "Verified two independent sources of duplicate dispatch in autumn, one displaced spring schedule that causes a second callback, and an incorrect spring sleep interval. Reproduction used the installed Python 3.12.16 and pytz with the checkout’s clock helper."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 46, "at": "2026-12-23T20:15:23.900613+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H4.V1", "parent": "R1.H4", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Simulate the documented sleep loop", "detail": "", "relations": [{"type": "tests", "target": "R1.H4"}, {"type": "supports", "target": "R1.H4"}], "evidence": [{"source": "repo/schedule/__init__.py:197-206,740-748", "note": "idle_seconds subtracts local naive values."}, {"source": "repo/test_schedule.py:39-94 with TZ_BERLIN and every().day.at('01:30','UTC')", "note": "Compared the reported wait at 01:30 local to the explicit UTC target timestamp minus the current timestamp. Reconstructing the target from naive next_run itself would lose the repeated hour in autumn."}], "task": "Use the repository mock clock with a Berlin host, measure spring and fall waits for UTC jobs and compare to UTC elapsed time.", "purpose": "Check that the test controls for the host zone and uses a job for which DST handling is promised.", "result": "In Berlin at 01:30 local on March 31, 2024, the job at 01:30 UTC was one real hour away, but idle_seconds returned 7200 seconds. A simulated sleep until 04:30 local caused a late run. On October 27 it returned 3600 instead of 7200. A March 24 control was correct."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 47, "at": "2026-12-23T20:15:23.974503+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H4", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "confirmed", "title": "Naive idle time disagrees with real wait across local DST", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [{"source": "repo/docs/examples.rst:247-271, repo/docs/timezones.rst:32-37", "note": "The idle loop sleeps the reported seconds and explicit zones promise clock-change handling."}], "task": "Compare the advertised wait with the elapsed interval to a zoned job through local clock changes.", "purpose": "The documented idle loop uses this interval directly in time.sleep, so an inflated value delays actual execution.", "short_title": "Elapsed idle time", "result": "The documented sleep loop can oversleep by an hour at local DST start and wake an hour early at DST end even for a job with an explicit UTC zone."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 48, "at": "2026-12-23T20:15:24.045630+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H1.F1", "parent": "R1.H1", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "Canceled callbacks still run", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H1.V1"}], "evidence": [], "task": "Assess execution after cancellation.", "purpose": "Explain the effect for a caller relying on clear or cancel_job.", "result": "A queued callback can run once after removal. Check that each job remains scheduled immediately before dispatch."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 49, "at": "2026-12-23T20:15:24.116557+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H2.F1", "parent": "R1.H2", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "Expired jobs keep workers waiting", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H2.V1"}], "evidence": [], "task": "Assess the effect of an impossible first run.", "purpose": "Explain why visible jobs and next-run reporting are incorrect.", "result": "An expired job can be the sole reason for a long sleep. Enforce the inclusive deadline for the first calculated run as well."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 50, "at": "2026-12-23T20:15:24.187482+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H3.F1", "parent": "R1.H3", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "Final sleep blocks callers", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H3.V1"}], "evidence": [], "task": "Compare the recorded sleeps to the contract.", "purpose": "Explain the impact of the extra sleep.", "result": "When delay_seconds is nonzero, run_all delays its return by a whole interval. Sleep only between callbacks."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 51, "at": "2026-12-23T20:15:24.258482+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H4.F1", "parent": "R1.H4", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "Elapsed time across DST", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H4.V1"}], "evidence": [], "task": "Relate the measured difference to a documented caller.", "purpose": "Identify whether the difference changes execution.", "result": "A worker following the idle_seconds example can execute a UTC job an hour late during spring-forward. Calculate waits from absolute instants for zoned jobs."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 52, "at": "2026-12-23T20:15:24.329329+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V3", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Repeated registration and job identity", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Reuse a repeat decorator on two functions, compare distinct decorators and inspect the resulting callback identities and cancellation.", "purpose": "Check that scheduling independent functions does not silently replace one with a duplicate."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 53, "at": "2026-12-23T20:15:24.399863+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V4", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Job references in callback arguments", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Compare cancellation of jobs which receive their own job handle by positional or keyword argument.", "purpose": "Check whether logging can inadvertently stop ordinary cancellation when a callback has a reference to its schedule."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 54, "at": "2026-12-23T20:15:37.757507+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V5", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Recheck DST from an absolute clock", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.F1"}, {"type": "derives_from", "target": "R1.Q1.F2"}, {"type": "derives_from", "target": "R1.Q1.F3"}, {"type": "derives_from", "target": "R1.H4.F1"}], "evidence": [], "task": "Repeat the reported timezone failures using a clock driven by UTC instants and host-zone conversions instead of the repository wall clock helper.", "purpose": "Rule out an artifact from the mocked fold or local time and distinguish host and job zone failures."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 55, "at": "2026-12-23T20:15:37.827619+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V6", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Interval checks with deterministic inputs", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.F1"}, {"type": "derives_from", "target": "R1.Q2.F2"}], "evidence": [], "task": "Bound the zero-period loop, then test a fixed range of two possible weekly intervals and a fixed one-week control.", "purpose": "Check the nonprogressing loop and the longest randomized gap before reporting their impact."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 56, "at": "2026-12-23T20:16:26.862036+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V3", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Repeated registration and job identity", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [{"source": "repo/schedule/__init__.py:655-664,899-913", "note": "The closure reuses the captured mutable Job. Job.do assigns job_func and appends the same object on each call."}, {"source": "repo/test_schedule.py:1281-1308, repo/docs/examples.rst:49-68", "note": "Existing examples and tests construct decorators separately. With mock_datetime, apply one decorator to two functions at noon then poll at 12:01. Both job list elements are identical by object identity."}], "task": "Reuse a repeat decorator on two functions, compare distinct decorators and inspect the resulting callback identities and cancellation.", "purpose": "Check that scheduling independent functions does not silently replace one with a duplicate.", "result": "Reusing once_per_minute = repeat(s.every().minute) for functions a and b creates two registry entries referencing the same Job. A single due run_pending produced b, b. With two separate decorators the result was a, b."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 57, "at": "2026-12-23T20:16:26.931883+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V3.F1", "parent": "R1.V3", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "Decorator reuse replaces a callback", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V3"}], "evidence": [], "task": "Assess duplicate references created by repeat.", "purpose": "Explain the lost callback and duplicate execution for users sharing a schedule.", "result": "A reusable repeat decorator overwrites the first function and calls the second twice. Create a separate job on each decoration or reject reuse before mutating a registered job."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 58, "at": "2026-12-23T20:16:27.002168+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V4", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Job references in callback arguments", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [{"source": "repo/schedule/__init__.py:156-160,270-276,295-298", "note": "cancel_job eagerly evaluates str(job) before removal. __repr__ recursively calls repr on keyword values even when the value is the job itself."}, {"source": "Python 3.12.16 with PYTHONPATH=./repo", "note": "Use j=s.every().minute, j.do(lambda job: schedule.CancelJob, job=j), s.run_all(). Compare passing j positionally."}], "task": "Compare cancellation of jobs which receive their own job handle by positional or keyword argument.", "purpose": "Check whether logging can inadvertently stop ordinary cancellation when a callback has a reference to its schedule.", "result": "The callback ran, returned CancelJob and left its job registered after RecursionError when the job handle was a keyword argument. The same callback with a positional argument was removed. Debug logging was off."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 59, "at": "2026-12-23T20:16:27.072585+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V4.F1", "parent": "R1.V4", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "Formatting a job prevents cancellation", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V4"}], "evidence": [], "task": "Determine how the formatting error affects dispatch.", "purpose": "Separate cosmetic output from a failed job removal.", "result": "An eager debug string can raise before removal even with debug logging off, interrupt dispatch and leave a one-shot job scheduled. Defer formatting and guard self-references in keyword arguments."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 60, "at": "2026-12-23T20:16:27.143089+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V5", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Recheck DST from an absolute clock", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1.F1"}, {"type": "derives_from", "target": "R1.Q1.F2"}, {"type": "derives_from", "target": "R1.Q1.F3"}, {"type": "derives_from", "target": "R1.H4.F1"}, {"type": "supports", "target": "R1.Q1.F1"}, {"type": "supports", "target": "R1.Q1.F2"}, {"type": "supports", "target": "R1.Q1.F3"}, {"type": "supports", "target": "R1.H4.F1"}], "evidence": [{"source": "Python 3.12 with datetime.datetime.now(tz) overridden to use fromtimestamp(utc_instant.timestamp(), tz), TZ_BERLIN or UTC0 and time.tzset()", "note": "With at('01:30','UTC') on Oct 27, 2024, Berlin host ran at 00:30, 00:30:01, 00:31 and 01:30 UTC, versus 01:30 alone on UTC host. March 31 at 00:30 UTC the Berlin host reported 7200 seconds to 01:30 UTC."}, {"source": "repo/schedule/__init__.py:691-693,716-746,765-769,802-817", "note": "On a UTC host at('02:30','Europe/Berlin') ran March 31 01:30 and 23:30 UTC and April 1 00:30 UTC. At 02:59:59 Berlin on October 27, advancing the callback clock two seconds produced runs at both 00:59:59 and 01:59:59 UTC."}], "task": "Repeat the reported timezone failures using a clock driven by UTC instants and host-zone conversions instead of the repository wall clock helper.", "purpose": "Rule out an artifact from the mocked fold or local time and distinguish host and job zone failures.", "result": "A separate UTC clock reproduced all three duplicate-execution cases and the inflated spring wait. A UTC host prevented duplicates of the UTC job at fall-back but still showed the Berlin target-zone errors. A zero-duration callback avoided the target-zone fall-back duplicate."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 61, "at": "2026-12-23T20:16:27.213219+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V6", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Interval checks with deterministic inputs", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q2.F1"}, {"type": "derives_from", "target": "R1.Q2.F2"}, {"type": "supports", "target": "R1.Q2.F1"}, {"type": "supports", "target": "R1.Q2.F2"}], "evidence": [{"source": "repo/schedule/__init__.py:709-734, timed with signal.setitimer", "note": "every(1).seconds returned. After 100 ms every(0).seconds was still at line 733 with period zero and next_run == now."}, {"source": "repo/test_schedule.py:39-94 with mock.patch on schedule.random.randint", "note": "On Sunday Jan 7, 2024 schedule every(1).to(2).monday.at('23:59:59'). Draw 1 for the first run, then poll on Jan 9 at 00:00. Draw 2 gives Jan 29 instead of Jan 22, while draw 1 gives Jan 15."}], "task": "Bound the zero-period loop, then test a fixed range of two possible weekly intervals and a fixed one-week control.", "purpose": "Check the nonprogressing loop and the longest randomized gap before reporting their impact.", "result": "Independent checks confirmed the non-progressing zero interval and the 21-day randomized weekday interval."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 62, "at": "2026-12-23T20:16:57.834365+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V7", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Reserved tag value", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Test whether the tags accepted by Job.tag can reliably select a subset for retrieval and cancellation, including falsey tags.", "purpose": "A sentinel collision could let an apparently targeted clear remove unrelated work. Check whether existing tests explicitly reserve the value."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 63, "at": "2026-12-23T20:16:57.915072+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V8", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Final review checks", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [], "task": "Verify the current tests and unchanged checkout after reproductions, then rank confirmed findings and separate documentation-only differences.", "purpose": "Report the baseline accurately and avoid conflating contract ambiguities with demonstrated execution errors."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 64, "at": "2026-12-23T20:17:25.200111+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V7", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Reserved tag value", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}], "evidence": [{"source": "repo/schedule/__init__.py:122-148,457-469", "note": "Job.tag accepts any hashable, including the no-filter sentinel. No registry query can target only this tag."}, {"source": "repo/test_schedule.py:1537-1554,1572-1589", "note": "Tests allow falsey tags and expect unfiltered retrieval when no filter is passed. The comment calls this a None input, so preserving the no-filter semantics is prudent."}], "task": "Test whether the tags accepted by Job.tag can reliably select a subset for retrieval and cancellation, including falsey tags.", "purpose": "A sentinel collision could let an apparently targeted clear remove unrelated work. Check whether existing tests explicitly reserve the value.", "result": "None, 0 and the empty string were all stored successfully as tags. Getting and clearing 0 and the empty string selected only their jobs. get_jobs(None) selected everything and clear(None) also removed the unrelated job tagged other."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 65, "at": "2026-12-23T20:17:25.270608+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V7.F1", "parent": "R1.V7", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "None collides with the unfiltered operation", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V7"}], "evidence": [], "task": "Identify the safe point to handle the sentinel.", "purpose": "Distinguish a tag validation problem from the intended default behavior.", "result": "Accepting None as a tag lets clients store a tag they cannot select. Reject the reserved value in tag() to preserve the established unfiltered behavior of clear(None) and get_jobs(None)."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 66, "at": "2026-12-23T20:17:25.342038+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V8", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Final review checks", "detail": "", "relations": [{"type": "derives_from", "target": "R1.V2"}, {"type": "derives_from", "target": "R1.Q2.F3"}], "evidence": [{"source": "PYTHONPATH=./repo python3 -B -m unittest test_schedule", "note": "Ran 81 tests, OK."}, {"source": "GIT_OPTIONAL_LOCKS=0 git -C ./repo status --porcelain=v1 --untracked-files=all --ignored", "note": "Empty output. HEAD still 82a43db1b938d8fdf60103bd41f329e06c8d3651."}], "task": "Verify the current tests and unchanged checkout after reproductions, then rank confirmed findings and separate documentation-only differences.", "purpose": "Report the baseline accurately and avoid conflating contract ambiguities with demonstrated execution errors.", "result": "The Python 3.12.16 suite still passed all 81 tests after the probes. The checkout is clean, including ignored files. Multi-hour example wording is a documentation issue and is excluded from the functional count."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 67, "at": "2026-12-23T20:17:25.413815+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.S1", "parent": "R1", "type": "synthesis", "author": "A1", "status": "active", "outcome": null, "title": "Prioritize verified failures", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.Q1.F1"}, {"type": "synthesizes", "target": "R1.Q1.F2"}, {"type": "synthesizes", "target": "R1.Q1.F3"}, {"type": "synthesizes", "target": "R1.Q1.F4"}, {"type": "synthesizes", "target": "R1.Q2.F1"}, {"type": "synthesizes", "target": "R1.Q2.F2"}, {"type": "synthesizes", "target": "R1.H1.F1"}, {"type": "synthesizes", "target": "R1.H2.F1"}, {"type": "synthesizes", "target": "R1.H3.F1"}, {"type": "synthesizes", "target": "R1.H4.F1"}, {"type": "synthesizes", "target": "R1.V3.F1"}, {"type": "synthesizes", "target": "R1.V4.F1"}, {"type": "synthesizes", "target": "R1.V7.F1"}, {"type": "synthesizes", "target": "R1.V5"}, {"type": "synthesizes", "target": "R1.V6"}, {"type": "synthesizes", "target": "R1.V8"}], "evidence": [], "task": "Consolidate the findings by observable effect and severity, merging independent reproductions of the same idle-time defect.", "purpose": "Put hangs, duplicate work and lost callbacks ahead of less disruptive behavior."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 68, "at": "2026-12-23T20:17:35.778927+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.S1", "parent": "R1", "type": "synthesis", "author": "A1", "status": "completed", "outcome": null, "title": "Prioritize verified failures", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.Q1.F1"}, {"type": "synthesizes", "target": "R1.Q1.F2"}, {"type": "synthesizes", "target": "R1.Q1.F3"}, {"type": "synthesizes", "target": "R1.Q1.F4"}, {"type": "synthesizes", "target": "R1.Q2.F1"}, {"type": "synthesizes", "target": "R1.Q2.F2"}, {"type": "synthesizes", "target": "R1.H1.F1"}, {"type": "synthesizes", "target": "R1.H2.F1"}, {"type": "synthesizes", "target": "R1.H3.F1"}, {"type": "synthesizes", "target": "R1.H4.F1"}, {"type": "synthesizes", "target": "R1.V3.F1"}, {"type": "synthesizes", "target": "R1.V4.F1"}, {"type": "synthesizes", "target": "R1.V7.F1"}, {"type": "synthesizes", "target": "R1.V5"}, {"type": "synthesizes", "target": "R1.V6"}, {"type": "synthesizes", "target": "R1.V8"}], "evidence": [], "task": "Consolidate the findings by observable effect and severity, merging independent reproductions of the same idle-time defect.", "purpose": "Put hangs, duplicate work and lost callbacks ahead of less disruptive behavior.", "result": "Twelve distinct functional findings remain. The most disruptive cases are repeated dispatch within the host clock overlap, nonprogressing intervals and overwriting a callback when a decorator is reused. Other confirmed failures concern canceled callbacks, deadline and tag handling, recursive formatting, weekday ranges, an extra delay, the elapsed wait across DST and two ways that a daily job can run twice in the target zone. The two idle-time measurements document the same defect."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 69, "at": "2026-12-23T20:17:35.848570+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.C1", "parent": "R1", "type": "conclusion", "author": "A1", "status": "active", "outcome": null, "title": "Review of the current scheduler", "detail": "", "relations": [{"type": "derives_from", "target": "R1.S1"}], "evidence": [], "task": "State the highest-impact maintenance priorities and qualifying test results.", "purpose": "Give the maintainer an actionable review of this snapshot."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 70, "at": "2026-12-23T20:17:41.157522+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.C1", "parent": "R1", "type": "conclusion", "author": "A1", "status": "completed", "outcome": null, "title": "Review of the current scheduler", "detail": "", "relations": [{"type": "derives_from", "target": "R1.S1"}], "evidence": [], "task": "State the highest-impact maintenance priorities and qualifying test results.", "purpose": "Give the maintainer an actionable review of this snapshot.", "result": "Prioritize keeping an absolute due time for zoned jobs, rejecting nonpositive intervals, preserving independent callback registrations and respecting cancellation during dispatch. All 81 existing tests pass with pytz, so add regression cases for the observed transitions and public API combinations. No checkout changes were made."}}, {"trace_id": "a96835684b914a3ab7f00abc197ae222", "seq": 71, "at": "2026-12-23T20:17:46.077950+00:00", "agent": "A1", "action": "finish", "node": {"id": "R1", "parent": null, "type": "research", "author": "A1", "status": "completed", "outcome": null, "title": "Functional review of dbader/schedule", "detail": "", "relations": [], "evidence": [], "task": "What functional bugs are present in the current public dbader/schedule repository?", "purpose": "Give the maintainer actionable, well-supported bug reports without changing the checkout.", "result": "Reproduced 12 functional defects on dbader/schedule 82a43db. The highest-impact cases can freeze scheduling, fire a daily job on every poll during a repeated local hour, or replace a callback when reusing a decorator. Cancellation, deadlines, weekday ranges, tags, elapsed waits and daily clock-change behavior also have reproducible edge cases. All 81 existing tests passed on Python 3.12 with pytz and the checkout is clean."}}], "live": false, "reviews": [{"agents": [{"agent": "A1", "nodes": ["R1", "R1.V1", "R1.V2", "R1.H1.V1", "R1.V3", "R1.V4", "R1.V5", "R1.V6", "R1.V7", "R1.S1", "R1.C1"], "reason": "A1 pinned the checkout, assigned both branches with snapshot context, tested dispatch and registration locally and rechecked delegated results with a UTC clock and deterministic intervals. The synthesis merged overlapping wait evidence.", "recommendation": "Keep the independent clock check and distinguish the target-zone remedies in the conclusion.", "rating": "strong"}, {"agent": "A2", "nodes": ["R1.Q1", "R1.V1", "R1.Q1.V1", "R1.Q1.V2", "R1.Q1.V3", "R1.Q1.F3"], "reason": "Given the snapshot, A2 completed A1’s zone branch by exercising skipped transition-day callbacks and reproducing a second autumn failure on a UTC host. This separated recurrence errors from host comparisons.", "recommendation": "Retain the two host configurations and exact callback advancement.", "rating": "strong"}, {"agent": "A3", "nodes": ["R1.Q2", "R1.V1", "R1.Q2.V2", "R1.Q2.V3", "R1.Q2.F3"], "reason": "With snapshot context, A3 completed A1’s recurrence branch using bounded loop inspection and forced endpoint draws, and isolated an example discrepancy that A1 excluded from the count.", "recommendation": "Preserve the post-registration zero draw and midnight crossing in the reports.", "rating": "strong"}], "annotations": [{"at": 17, "criterion": "breadth", "title": "Baseline distinguishes skipped coverage", "kind": "observation", "nodes": ["R1.V2", "R1.V1"], "reason": "The pinned checkout passed 81 tests with pytz, while the other interpreter skipped 41. The review also identified documented limits on scheduling guarantees.", "recommendation": "Attach the environment and skip counts to baseline claims.", "rating": "strong", "id": "N1", "layer": 2}, {"at": 26, "criterion": "depth", "title": "Zero draw stalls after registration", "kind": "observation", "nodes": ["R1.Q2.V2"], "reason": "An alarm captured a stationary zero period and backward negative progress. A positive control returned, and a forced second draw of zero stalled after the callback.", "recommendation": "Keep registration and rescheduling as separate bounded tests.", "rating": "strong", "id": "N2", "layer": 3}, {"at": 28, "criterion": "adaptation", "title": "Poll on the shifted day", "kind": "observation", "nodes": ["R1.Q1.V2", "R1.Q1.V1"], "reason": "Running the skipped March callback exposed two calls the following day. Polling both October folds also showed real callback effects.", "recommendation": "Record callback counts across the full transition sequence.", "rating": "strong", "id": "N3", "layer": 3}, {"at": 32, "criterion": "causality", "title": "Removal precedes stale dispatch", "kind": "observation", "nodes": ["R1.H1.V1"], "reason": "The second callback ran after verified removal by tag, handle or full clear in both dispatch methods. The control retained both jobs.", "recommendation": "Assert membership and callback order together.", "rating": "strong", "id": "N4", "layer": 4}, {"at": 34, "criterion": "falsification", "title": "Cutoff equality still executes", "kind": "observation", "nodes": ["R1.H2.V1"], "reason": "The expired weekly job inflated the wait but never ran, whereas the exact-cutoff control ran once.", "recommendation": "Keep the claim focused on registry and wait behavior.", "rating": "strong", "id": "N5", "layer": 4}, {"at": 36, "criterion": "proportionality", "title": "One job isolates the final sleep", "kind": "observation", "nodes": ["R1.H3.V1"], "reason": "The one-job trace showed a sleep with no pair of jobs to separate, and empty and longer batches established the pattern.", "recommendation": "Keep the recorder as a compact regression check.", "rating": "strong", "id": "N6", "layer": 4}, {"at": 38, "criterion": "contradictions", "title": "Example differs from full-period behavior", "kind": "observation", "nodes": ["R1.Q2.V3", "R1.Q2.V1"], "reason": "The hourly result followed the multi-day convention. Forced weekday draws separately exposed a nearly three-week gap after a one-second delay.", "recommendation": "Separate the ambiguous example from the measured weekday range violation.", "rating": "strong", "id": "N7", "layer": 3}, {"at": 46, "criterion": "duplication", "title": "Second wait probe adds a control", "kind": "observation", "nodes": ["R1.H4.V1", "R1.Q1.V3"], "reason": "The spring measurement recurred with an ordinary-week control, an opposite autumn error and simulated late execution.", "recommendation": "Merge the spring reports while keeping the additional controls.", "rating": "strong", "id": "N8", "layer": 4}, {"at": 56, "criterion": "causality", "title": "Two entries share one job", "kind": "observation", "nodes": ["R1.V3"], "reason": "Identity inspection linked two calls of the second function to one mutable job. Separate decorators called both functions.", "recommendation": "Retain both identity and callback assertions.", "rating": "strong", "id": "N9", "layer": 3}, {"at": 58, "criterion": "alternatives", "title": "Argument placement changes cancellation", "kind": "observation", "nodes": ["R1.V4"], "reason": "Passing the job by keyword left it registered after recursion with logging disabled. Positional passage allowed removal.", "recommendation": "Preserve the positional control and inspect registration after cancellation.", "rating": "strong", "id": "N10", "layer": 3}, {"at": 60, "criterion": "independence", "title": "UTC clock checks the mock", "kind": "observation", "nodes": ["R1.V5", "R1.Q1.F1", "R1.Q1.F2", "R1.Q1.F3", "R1.H4.F1"], "reason": "Reconstructing times from instants reproduced three duplicate paths and the spring wait error. A UTC host eliminated only the host overlap duplicate, and an immediate callback avoided the target overlap duplicate.", "recommendation": "Keep the host and duration controls in the regression matrix.", "rating": "strong", "id": "N11", "layer": 6}, {"at": 61, "criterion": "timing", "title": "Range recheck precedes ranking", "kind": "observation", "nodes": ["R1.V6", "R1.Q2.F1", "R1.Q2.F2"], "reason": "A1 reproduced the zero loop and compared January 15 with January 29 under different draws from the same delayed poll.", "recommendation": "Retain the paired dates to show the effect of the draw.", "rating": "strong", "id": "N12", "layer": 5}, {"at": 65, "criterion": "calibration", "title": "Reserved tag behavior preserved", "kind": "observation", "nodes": ["R1.V7.F1", "R1.V7"], "reason": "The proposed validation targets acceptance of None while preserving established unfiltered operations. Other falsey values selected only their jobs.", "recommendation": "Keep the distinction between tag acceptance and filter defaults.", "rating": "strong", "id": "N13", "layer": 4}, {"at": 68, "criterion": "synthesis", "title": "One elapsed-wait finding", "kind": "observation", "nodes": ["R1.S1", "R1.H4.F1", "R1.Q1.F4", "R1.V8"], "reason": "The ranking merged the two wait reports and excluded the example discrepancy after the final baseline check.", "recommendation": "Keep both reproductions linked to one maintenance item.", "rating": "strong", "id": "N14", "layer": 7}, {"at": 68, "criterion": "calibration", "title": "Reuse contract remains uncertain", "kind": "gap", "nodes": ["R1.S1", "R1.V3", "R1.V3.F1"], "reason": "The ranking elevates decorator reuse to a leading defect. The control demonstrates overwrite, but the cited usage examples only cover separately created decorators.", "recommendation": "Check whether the public decorator contract addresses a second application. If silent, flag the hazard and leave rejection versus independent registration open.", "rating": "adequate", "id": "G1", "layer": 7}, {"at": 70, "criterion": "synthesis", "title": "Separate recurrence from instant comparisons", "kind": "gap", "nodes": ["R1.C1", "R1.S1", "R1.V5", "R1.Q1.F2", "R1.Q1.F3"], "reason": "Two target-zone duplicates persisted on a UTC host. The zoned-job priority omits how to test whether retaining an absolute due time also corrects the choice of the next wall time.", "recommendation": "List both UTC-host regressions and check the next candidate after the spring shift and after a callback spans rollback.", "rating": "adequate", "id": "G2", "layer": 8}], "criteria": [{"criterion": "breadth", "nodes": ["R1", "R1.V2", "R1.Q1", "R1.Q2", "R1.H1", "R1.H2", "R1.H3", "R1.V3", "R1.V4", "R1.V7", "R1.S1"], "reason": "The review followed jobs from registration through recurrence, dispatch, waiting and removal. It covered both normal schedules and hazardous combinations while respecting documented limits on replay and precision. This supports a broad snapshot review without requiring an exhaustive API matrix.", "recommendation": "Keep the lifecycle coverage and explicit exclusions when reporting the scope.", "rating": "strong"}, {"criterion": "depth", "nodes": ["R1.Q2.V2", "R1.Q2.V3", "R1.V6"], "reason": "The interval checks captured loop state under an alarm, reproduced a stall after a successful callback and measured the weekday gap with controlled draws.", "recommendation": "Retain the bounded probes and exact dates for both draws as regression cases.", "rating": "strong"}, {"criterion": "alternatives", "nodes": ["R1.Q1.V3", "R1.V5", "R1.V7"], "reason": "Swapping host and target zones separated two routes to duplicate execution. Comparing None with zero and an empty string isolated a reserved value from falsey tags generally.", "recommendation": "Keep the host swap and the two selectable falsey controls.", "rating": "strong"}, {"criterion": "falsification", "nodes": ["R1.V5", "R1.H2.V1", "R1.H1.V1"], "reason": "A zero-duration callback avoided one duplicate, a job due exactly at cutoff ran, and a no-cancellation batch preserved both registrations. These controls narrow each claim.", "recommendation": "Report the passing boundary alongside each failure.", "rating": "strong"}, {"criterion": "independence", "nodes": ["R1.Q1.V2", "R1.Q1.V3", "R1.H4.V1", "R1.V5", "R1.V6"], "reason": "The initial DST probes shared a clock helper. A1 then reconstructed local times from UTC instants, directly checking for a helper artifact. The interval rerun used similar alarm and draw controls, so adds replication chiefly.", "recommendation": "Identify the different clock implementation separately from same-method reruns.", "rating": "strong"}, {"criterion": "causality", "nodes": ["R1.H1.V1", "R1.V3", "R1.V4", "R1.Q1.F3", "R1.V5"], "reason": "Registry inspection tied canceled execution to dispatch snapshots. Object identity explained the lost callback, and changing callback duration isolated the role of the rollback in rescheduling.", "recommendation": "Pair each observed effect with the state change and control that explain it.", "rating": "strong"}, {"criterion": "contradictions", "nodes": ["R1.Q2.V1", "R1.Q2.V3", "R1.Q2.F3", "R1.V8"], "reason": "The five-hour example disagreed with the measured time. A full-period multi-day test supported the implementation convention, and the discrepancy stayed outside the functional count.", "recommendation": "Keep the example separate and describe the multi-day test as indirect evidence.", "rating": "strong"}, {"criterion": "adaptation", "nodes": ["R1.Q1.V1", "R1.Q1.V2", "R1.Q1.V3", "R1.V5"], "reason": "After discovering that existing tests skipped dispatch on the shifted day, the review ran that callback, separated host and target effects and changed the clock implementation.", "recommendation": "Preserve the transition-day poll and next-day callback counts.", "rating": "strong"}, {"criterion": "synthesis", "nodes": ["R1.S1", "R1.Q1.F4", "R1.H4.F1", "R1.C1", "R1.Q1.F2", "R1.Q1.F3"], "reason": "The synthesis merged two idle-time reports and preserved three distinct duplicate paths. The final priorities give only the absolute-time remedy for zoned jobs, leaving the separate recurrence fixes implicit.", "recommendation": "Carry the candidate-date and first-occurrence checks into the maintenance priorities.", "rating": "adequate"}, {"criterion": "calibration", "nodes": ["R1.V3", "R1.V3.F1", "R1.S1", "R1"], "reason": "The overwrite is directly observed, but cited examples use separate decorators. The top-level count treats reuse like an explicit contract violation despite uncertainty about whether reuse is supported.", "recommendation": "Label the overwrite as a silent reuse hazard and retain both proposed handling options.", "rating": "adequate"}, {"criterion": "timing", "nodes": ["R1.V2", "R1.H1.V1", "R1.H1", "R1.V5", "R1.V6", "R1.V8", "R1.S1", "R1.C1"], "reason": "The baseline preceded local hypotheses, cancellation evidence preceded confirmation, and synthesis waited for the alternative clock, interval reruns and final checkout check.", "recommendation": "Keep prioritization downstream of the control runs and snapshot verification.", "rating": "strong"}, {"criterion": "duplication", "nodes": ["R1.Q1.V3", "R1.H4.V1", "R1.V5", "R1.S1"], "reason": "The second spring wait measurement added a normal-week control, an autumn comparison and a simulated late run. The later clock change tested a different source of error. Only one wait defect was counted.", "recommendation": "Keep the complementary controls under a single idle-time report.", "rating": "strong"}, {"criterion": "proportionality", "nodes": ["R1.Q1.V2", "R1.V5", "R1.Q2.V2", "R1.V6", "R1.H3.V1"], "reason": "Repeated side effects and scheduler stalls warranted clock and loop checks. A short sleep recorder across three batch sizes settled the less disruptive return delay.", "recommendation": "Reserve deeper replication for failures sensitive to clock simulation or random draws.", "rating": "strong"}], "digest": "3a8de6bb2490efbef868389142453e1315e518fd048f8c3c368c5dc45221dc4a", "methodology": [{"commitment": "Shallow-clone the repository", "percent": 100, "nodes": ["R1.V1"], "reason": "The completed verification records a depth-one clone and identifies HEAD as 82a43db.", "recommendation": "Keep the clone depth and full commit hash together in the snapshot record."}, {"commitment": "compare the code with its current documentation and tests", "percent": 100, "nodes": ["R1.Q1.V1", "R1.Q2.V1", "R1.V2"], "reason": "The review compared time-zone normalization with the documented spring transition and identified where the existing test skipped the shifted run. It also compared interval calculations with examples and recurrence tests.", "recommendation": "Keep citing the implementation, example and corresponding test together."}, {"commitment": "probe edge cases using isolated examples", "percent": 100, "nodes": ["R1.Q2.V2", "R1.Q1.V2", "R1.H3.V1"], "reason": "Timed probes isolated zero and negative intervals with a positive control. A mock clock isolated transition-day dispatch, and a sleep recorder counted delays for zero, one and three jobs.", "recommendation": "Retain the time limits, fixed clock values and control cases for repeatable probes."}, {"commitment": "check the strongest findings against the intended behavior", "percent": 100, "nodes": ["R1.V5", "R1.Q1.F1", "R1.V6", "R1.V3", "R1.S1"], "reason": "The review checked repeated daily dispatch against documented clock-change handling and a UTC host control. It compared zero with a progressing interval and reused decorators with the separate registrations shown in examples and tests.", "recommendation": "Keep pairing each leading failure with the relevant API expectation or a working control."}], "methodology_reviewer": "Independent reviewer", "methodology_summary": "The trace supports all four commitments. The review tied the comparisons to a depth-one checkout and checked the highest-impact failures with isolated controls and documented expectations.", "purpose": [{"nodes": ["R1", "R1.S1", "R1.C1", "R1.V8"], "verdict": "fulfilled", "reason": "The review tied reproducible failures to a specific revision and prioritized fixes for hangs, repeated dispatch and lost callbacks. Final checks confirmed a clean checkout and a passing baseline.", "recommendation": ""}, {"nodes": ["R1.V1", "R1.V2"], "verdict": "fulfilled", "reason": "The shallow clone established the exact revision and located the scheduler, test module and topic documentation used in later checks.", "recommendation": ""}, {"nodes": ["R1.Q1", "R1.Q1.V2", "R1.Q1.V3", "R1.V5"], "verdict": "fulfilled", "reason": "Dispatch tests exposed duplicate daily callbacks in both host and job time zones, a displaced post-gap run and an excessive spring wait. A UTC clock reproduced the failures.", "recommendation": ""}, {"nodes": ["R1.Q2", "R1.Q2.V2", "R1.Q2.V3"], "verdict": "fulfilled", "reason": "The checks found blocking intervals and a weekday range that exceeded its limit. They also established which ordinary formats worked and isolated the hourly example discrepancy.", "recommendation": ""}, {"nodes": ["R1.V2"], "verdict": "fulfilled", "reason": "The two interpreter runs established full coverage with pytz and 41 skips without it. The review identified the mock clock and documented behaviors to exclude from defect reports.", "recommendation": ""}, {"nodes": ["R1.Q2.V1", "R1.Q2.V2", "R1.Q2.V3"], "verdict": "fulfilled", "reason": "Comparing the parser and tests exposed missing interval bounds and a conflict between the hourly example and the tested full-period calculation. These became targeted probes.", "recommendation": ""}, {"nodes": ["R1.Q1.V1", "R1.Q1.V2"], "verdict": "fulfilled", "reason": "The review identified the promised return to 02:30 after the gap and found that existing tests skipped dispatch at the shifted time. Naive comparisons also warranted overlap checks.", "recommendation": ""}, {"nodes": ["R1.Q2.V2"], "verdict": "fulfilled", "reason": "Timed probes caught zero and negative intervals looping while a positive control returned immediately. Forced draws of one then zero reproduced a stall after the callback.", "recommendation": ""}, {"nodes": ["R1.Q2.V3"], "verdict": "fulfilled", "reason": "Forced draws exposed a nearly three-week weekday gap. The full-period control explained the hourly example discrepancy, while ordinary formats and weekday boundaries behaved as expected.", "recommendation": ""}, {"nodes": ["R1.Q1.V2"], "verdict": "fulfilled", "reason": "Recorded callbacks ran at both 01:30 and 02:30 after the spring gap and on successive early autumn polls, demonstrating execution errors independent of timestamp display.", "recommendation": ""}, {"nodes": ["R1.H1", "R1.H1.V1"], "verdict": "fulfilled", "reason": "Both dispatch methods invoked the second callback after the first cleared its tag, demonstrating the effect on callers relying on cancellation.", "recommendation": ""}, {"nodes": ["R1.H2", "R1.H2.V1"], "verdict": "fulfilled", "reason": "The weekly job remained visible beyond its cutoff and advertised 604140 seconds of idle time despite having no eligible run.", "recommendation": ""}, {"nodes": ["R1.H3", "R1.H3.V1"], "verdict": "fulfilled", "reason": "Sleep counts for empty, single and multi-job batches showed that even one callback delayed return by a full interval.", "recommendation": ""}, {"nodes": ["R1.H4", "R1.H4.V1"], "verdict": "fulfilled", "reason": "Comparisons with UTC elapsed time showed an hour of excess sleep in spring and an hour too little in autumn. The simulated spring loop ran late.", "recommendation": ""}, {"nodes": ["R1.H1.V1"], "verdict": "fulfilled", "reason": "The registry showed removal before the second callback started, yet its last_run changed. Without cancellation both jobs remained registered, isolating the stale dispatch list.", "recommendation": ""}, {"nodes": ["R1.H2.V1"], "verdict": "fulfilled", "reason": "Polling through the cutoff and first due date showed that the weekly job survived expiry without executing. A job due exactly at the cutoff ran once.", "recommendation": ""}, {"nodes": ["R1.H3.V1"], "verdict": "fulfilled", "reason": "The recorder captured a final ten-second sleep after the last callback, including in the single-job case where there was no gap between jobs.", "recommendation": ""}, {"nodes": ["R1.H4.V1"], "verdict": "fulfilled", "reason": "A Berlin host and explicit UTC target isolated the host clock change. Timestamp comparisons showed opposite seasonal errors and a correct ordinary-day control.", "recommendation": ""}, {"nodes": ["R1.Q2.F1", "R1.Q2.V2"], "verdict": "fulfilled", "reason": "The timed stalls showed why invalid intervals need early rejection. The finding identified checks before random selection and before entering the scheduling loop.", "recommendation": ""}, {"nodes": ["R1.Q1.F1", "R1.Q1.V2"], "verdict": "fulfilled", "reason": "Early polls repeatedly selected the same future UTC instant after local conversion lost the distinction between the two occurrences. The finding identified where to retain that instant.", "recommendation": ""}, {"nodes": ["R1.Q1.F2", "R1.Q1.V2"], "verdict": "fulfilled", "reason": "The finding traced the extra 01:30 callback to normalization before adding a day and identified how rebuilding the requested time on each date would prevent carryover.", "recommendation": ""}, {"nodes": ["R1.Q1.V3"], "verdict": "fulfilled", "reason": "A Berlin callback spanning rollback ran twice on a UTC host. Reversing the zones exposed a spring wait of 7200 seconds for a target only 3600 seconds away.", "recommendation": ""}, {"nodes": ["R1.Q2.F2", "R1.Q2.V3"], "verdict": "fulfilled", "reason": "Both builder orders accepted a two-week upper bound. The nearly 21-day gap after a one-second polling delay showed why validation must cover the entire range.", "recommendation": ""}, {"nodes": ["R1.Q2.F3", "R1.Q2.V3"], "verdict": "fulfilled", "reason": "The measured 07:20:30 first run and the full-period control explained why the example predicted execution an hour early.", "recommendation": ""}, {"nodes": ["R1.Q1.F3", "R1.Q1.V3"], "verdict": "fulfilled", "reason": "The UTC host isolated the Berlin job’s repeated hour. The finding traced the second run to the post-callback offset and identified how to select the first occurrence.", "recommendation": ""}, {"nodes": ["R1.Q1.F4", "R1.Q1.V3", "R1.H4.V1"], "verdict": "fulfilled", "reason": "The measured two-hour wait to a UTC target one hour away exposed a late-dispatch risk in the documented sleep loop. Simulated polling confirmed the delay.", "recommendation": ""}, {"nodes": ["R1.H1.F1", "R1.H1.V1"], "verdict": "fulfilled", "reason": "The finding explained how a removed job can still run once and identified a membership check immediately before dispatch.", "recommendation": ""}, {"nodes": ["R1.H2.F1", "R1.H2.V1"], "verdict": "fulfilled", "reason": "The retained weekly job explained the long idle estimate. Applying the inclusive cutoff to the first run addresses the error while preserving execution at equality.", "recommendation": ""}, {"nodes": ["R1.H3.F1", "R1.H3.V1"], "verdict": "fulfilled", "reason": "The recorded final sleep quantified the delay to callers and supported limiting sleeps to gaps between callbacks.", "recommendation": ""}, {"nodes": ["R1.H4.F1", "R1.H4.V1"], "verdict": "fulfilled", "reason": "The simulated worker woke at 04:30 local and ran the UTC job an hour late, showing the execution impact of using the reported wait.", "recommendation": ""}, {"nodes": ["R1.V3"], "verdict": "fulfilled", "reason": "The shared decorator registered the same object twice and called the second function twice. Separate decorators called both functions, isolating the replacement.", "recommendation": ""}, {"nodes": ["R1.V4"], "verdict": "fulfilled", "reason": "Passing the job by keyword caused recursive formatting before removal even with debugging disabled. Passing it positionally allowed cancellation to complete.", "recommendation": ""}, {"nodes": ["R1.V5"], "verdict": "fulfilled", "reason": "A clock driven by UTC instants reproduced the duplicate runs and spring wait. Changing the host zone and callback duration separated host comparisons from job-zone rescheduling.", "recommendation": ""}, {"nodes": ["R1.V6"], "verdict": "fulfilled", "reason": "A timed zero-period probe confirmed no progress. Forced weekly draws after the same late poll produced January 29 versus January 15, confirming the excessive gap.", "recommendation": ""}, {"nodes": ["R1.V3.F1", "R1.V3"], "verdict": "fulfilled", "reason": "The finding linked the lost first callback and repeated second callback to a shared mutable job and proposed independent jobs or rejection before mutation.", "recommendation": ""}, {"nodes": ["R1.V4.F1", "R1.V4"], "verdict": "fulfilled", "reason": "The callback returned CancelJob but the formatting exception left it registered. The finding identified deferred formatting and self-reference handling as remedies.", "recommendation": ""}, {"nodes": ["R1.V7"], "verdict": "fulfilled", "reason": "Zero and empty-string tags selected individual jobs, while clearing None removed unrelated work. Existing tests and their comment established the intended unfiltered default.", "recommendation": ""}, {"nodes": ["R1.V8", "R1.S1"], "verdict": "fulfilled", "reason": "The final run passed all 81 tests and the checkout remained clean at the same revision. The hourly example was excluded from the functional findings before prioritization.", "recommendation": ""}, {"nodes": ["R1.V7.F1", "R1.V7"], "verdict": "fulfilled", "reason": "The finding located the collision at tag acceptance and proposed rejecting None there to preserve unfiltered retrieval and clearing.", "recommendation": ""}, {"nodes": ["R1.S1", "R1.Q1.F4", "R1.H4.F1"], "verdict": "fulfilled", "reason": "The synthesis put repeated execution, stalled scheduling and callback replacement first. It combined the two reports of the same idle-time error.", "recommendation": ""}, {"nodes": ["R1.C1", "R1.S1", "R1.V8"], "verdict": "fulfilled", "reason": "The conclusion named concrete fixes for zoned timing, interval validation, callback registration and cancellation. It paired the passing pytz baseline with targeted regression coverage.", "recommendation": ""}], "purpose_reviewer": "Purpose reviewer", "purpose_summary": "No material gap was evident. R1 delivered prioritized, reproducible bug reports, and R1.V8 confirmed the checkout remained clean.", "research_digest": "5acaf101d7283522660a764a6763182b91b03928cee52e6c70393d8da3405811", "reviewer": "Independent reviewer", "summary": "R1.C1 should distinguish host clock comparisons from target-zone recurrence so maintainers can test whether an absolute due time alone prevents the two duplicates seen on a UTC host. R1.S1 should qualify decorator reuse as a demonstrated overwrite with uncertain support for reuse, since that distinction affects whether to isolate registrations or reject a second decoration. This review assesses the supplied research record only.", "through_seq": 71, "trace_id": "a96835684b914a3ab7f00abc197ae222", "schema_version": 3, "rubric_version": 3, "id": "8dadd44e87c0", "created_at": "2026-12-23T20:19:37.675530+00:00", "scores": {"quality": 93, "methodology": 100, "efficiency": 100}, "coverage": {"quality": {"assessed": 10, "total": 10}, "methodology": {"assessed": 4, "total": 4}, "efficiency": {"assessed": 3, "total": 3}, "purpose": {"assessed": 41, "total": 41}}, "purpose_counts": {"fulfilled": 41, "partial": 0, "unfulfilled": 0, "unknown": 0}}], "reviewLabels": {"criteria": {"breadth": "Breadth of research", "depth": "Depth of verification", "alternatives": "Alternative explanations", "falsification": "Attempts to disprove claims", "independence": "Independent verification", "causality": "Support for causal claims", "contradictions": "Resolving contradictions", "adaptation": "Response to findings", "synthesis": "Synthesis of findings", "calibration": "How well conclusions fit the evidence", "timing": "Timing of conclusions", "duplication": "Value of repeated work", "proportionality": "Allocation of effort"}, "ratings": {"strong": "Strong", "adequate": "Adequate", "weak": "Weak", "critical": "Critical", "unknown": "Unknown"}, "kinds": {"gap": "Gap", "observation": "Observation", "early_close": "Premature closure", "overwork": "Excess work", "reopen": "Reopening"}}}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {live,events,shortTitles={},reviews=[],reviewLabels={}}=JSON.parse($('trace-data').textContent);
+const kinds = {
+  research: ['Research','#006c5f','#e3f3ef','map'],
+  methodology: ['Methodology','#345879','#e4eff8','compass'],
+  question: ['Question','#3d5ead','#e8eefc','question'],
+  hypothesis: ['Hypothesis','#8046af','#f1eafb','diamond'],
+  verification: ['Verification','#0f657f','#e4f2f7','check'],
+  finding: ['Finding','#93580c','#fdf0dc','search'],
+  synthesis: ['Synthesis','#824896','#f4e9f4','merge'],
+  review: ['Review','#4c5998','#e8ebfb','shield'],
+  conclusion: ['Conclusion','#067354','#ddf3e9','flag'],
+  limitation: ['Limitation','#a44731','#fff0e8','warn']
+};
+const textLabels = {
+  research: ['What we’re investigating','Why it matters','What we found'],
+  methodology: ['Plan','Why this approach'],
+  question: ['What we’re asking','Why we’re asking','Answer'],
+  hypothesis: ['What we expect','Why test it','How the hypothesis held up'],
+  verification: ['What we’re checking','Why we’re checking','Verification result'],
+  finding: ['What we’re looking for','Why it matters','What we found'],
+  synthesis: ['What we’re combining','Why these findings belong together','What they tell us'],
+  review: ['What we’re reviewing','Why we’re reviewing it','Review result'],
+  conclusion: ['What we need to decide','Why it matters','Our conclusion'],
+  limitation: ['What limits the research','Why it matters','Impact']
+};
+const labels = {
+  pending:'Pending', active:'In progress', completed:'Completed', abandoned:'Abandoned', blocked:'Blocked',
+  confirmed:'Confirmed', partially_confirmed:'Partly confirmed', refuted:'Refuted', inconclusive:'Inconclusive',
+  create:'Created', update:'Updated', link:'Linked', finish:'Finished', delegate:'Delegated'
+};
+const relations = {
+  plans:['Plan for','Methodology'],
+  decomposes:['Breaks down','Subproblem'], proposes:['Proposes','Proposed by'], tests:['Tests','Tested by'],
+  supports:['Supports','Supported by'], contradicts:['Contradicts','Contradicted by'], derives_from:['Based on','Used in'],
+  synthesizes:['Combines','Combined in'], reviews:['Reviews','Reviewed by'], supersedes:['Replaces','Replaced by'],
+  limits:['Limits','Limited by']
+};
+const symbols = {
+  compass:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM16.5 7.5l-3 6-6 3 3-6Z',
+  team:'M2 20v-1a7 5 0 0 1 14 0v1M9 10a4 4 0 1 1 0-8 4 4 0 1 1 0 8M16 3a4 4 0 0 1 0 7M18 14q4 1 4 5v1',
+  down:'M5 9l7 7 7-7', left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7',
+  map:'M7 5h10M7 6l4 10M17 6l-4 10M2 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M17 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M9 19a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  close:'M6 6l12 12M18 6 6 18', back:'M21 12H3m8-8-8 8 8 8',
+  expand:'M5 8h14M5 16h14M9 5l3-3 3 3M9 19l3 3 3-3',
+  collapse:'M5 10h14M5 14h14M9 4l3 3 3-3M9 20l3-3 3 3',
+  search:'M17 17l5 5 M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+  minus:'M5 12h14', plus:'M5 12h14M12 5v14', fit:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
+  first:'M18 5 8 12l10 7zM5 5v14', prev:'M16 5l-7 7 7 7', next:'M8 5l7 7-7 7', last:'M6 5l10 7-10 7zM19 5v14',
+  play:'M7 4v16l13-8Z',pause:'M6 5v14h3V5ZM15 5v14h3V5Z',
+  flag:'M5 21V4h12l-3 5 3 5H5', diamond:'M12 2l10 10-10 10L2 12Z',
+  check:'M5 12l4 4L19 6', confirmed:'M3 12l6 6 12-12', refuted:'M6 6l12 12M6 18 18 6',
+  partially_confirmed:'M12 4v16a8 8 0 1 0 0-16Z', blocked:'M5 5l14 14', abandoned:'M6 12h12',
+  shield:'M12 2l8 3v6q0 6-8 11-8-5-8-11V5ZM8 11l3 3 5-5',
+  merge:'M4 4h2q6 0 6 8H20M4 20h2q6 0 6-8M17 9l3 3-3 3', warn:'M12 3 2 20h20ZM12 10v4m0 3v.1',
+  question:'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.1',
+  agent:'M5 21v-2a7 5 0 0 1 14 0v2M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+  active:'M12 6v6l4 2',pending:'M8 12h.2M12 12h.2M16 12h.2',
+  completed:'M8 12l3 3 5-6',inconclusive:'M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.1'
+};
+function el(tag, cls, value) {
+  const part = document.createElement(tag);
+  if (cls) part.className = cls;
+  if (value !== undefined) part.textContent = value;
+  return part;
+}
+function svg(tag, attrs={}) {
+  const part = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [k,v] of Object.entries(attrs)) part.setAttribute(k,v);
+  return part;
+}
+function icon(name, ring=false) {
+  const part = svg('svg',{class:'icon',viewBox:'0 0 24 24','aria-hidden':'true'});
+  if (ring) part.append(svg('circle',{cx:12,cy:12,r:10}));
+  part.append(svg('path',{d:symbols[name]}));
+  return part;
+}
+function control(id, name, fn) {
+  const b = $(id);
+  b.onclick = fn;
+  b.setAttribute('aria-label',b.title);
+  if (name) b.replaceChildren(icon(name));
+}
+function tint(node, box) {
+  const [,color,bg] = kinds[node.type];
+  box.style.setProperty('--kind',color);
+  box.style.setProperty('--tint',bg);
+}
+const clockFormat = new Intl.DateTimeFormat('en-GB',{timeStyle:'medium'});
+const eventFormat = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'medium'});
+const reviewFormat = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short'});
+function formatTime(e) {
+  return clockFormat.format(new Date(e.at));
+}
+function timeTitle(e) {
+  return eventFormat.format(new Date(e.at));
+}
+const tree = $('tree'), view = $('viewport'), inspector = $('inspector'), slider = $('scrub');
+const phone = matchMedia('(max-width:700px), (max-width:960px) and (max-height:500px)');
+const body=document.body;
+let reading=false;
+const W=248, H=112, DX=W+90, DY=H+38, PADDING=18;
+const primaryLinks=new Map(), blocks=new Map();
+tree.style.setProperty('--w',W+'px');
+tree.style.setProperty('--h',H+'px');
+const folded = new Set(), cards = new Map(), nodes = new Map(), children = new Map(), positions = new Map();
+const agents = new Map(), incoming = new Map(), created = new Map();
+const contributions=new Map(), work=new Map();
+let requestedAgent='', activeAgent='';
+const inputs=new Map(), order=[];
+const inputTypes=new Set(['derives_from','synthesizes','tests','reviews','supersedes','decomposes','proposes','plans']);
+let width, height, zoom=1, mode='auto', current, root, edges, step=events.length, timer=null;
+
+// Events contain immutable node snapshots. Only project the visible prefix.
+function project() {
+  nodes.clear(); children.clear(); incoming.clear(); agents.clear(); created.clear();
+  contributions.clear(); work.clear();
+  work.set(events[0].agent,new Set());
+  for (const e of events.slice(0,step)) {
+    if (e.delegation) {
+      agents.set(e.delegation.id,e.delegation);
+      work.set(e.delegation.id,new Set());
+    }
+    if (e.action==='create') created.set(e.node.id,e);
+    // A delegation records an assignment. The recipient's contributions
+    // start with their first actual write, including edits to others' nodes.
+    if (e.node) {
+      const id=e.node.id;
+      nodes.set(id,e.node);
+      if (!contributions.has(id)) contributions.set(id,new Set());
+      contributions.get(id).add(e.agent);
+      work.get(e.agent).add(id);
+    }
+  }
+  activeAgent=work.has(requestedAgent) ? requestedAgent : '';
+  for (const id of nodes.keys()) { children.set(id,[]); incoming.set(id,[]) }
+  for (const n of nodes.values()) {
+    if (n.parent) children.get(n.parent).push(n.id);
+    else root = n.id;
+    for (const r of n.relations) incoming.get(r.target).push({type:r.type,target:n.id});
+  }
+  inputs.clear();
+  for (const id of created.keys()) inputs.set(id,directInputs(id));
+  orderInputs();
+  const title = nodes.get(root).title;
+  $('heading').textContent = $('heading').title = 'A · ultra · '+title;
+  document.title = 'Mapa A · ultra · Tracer';
+}
+// A check can be linked after its finding was recorded. Insert such inputs
+// before the finding, unless they close a cycle (e.g. a question referring
+// back to its own review). Cyclic references stay available in the inspector.
+function orderInputs() {
+  order.length=0;
+  const done=new Set();
+  function visit(id) {
+    if (done.has(id)) return;
+    const parent=nodes.get(id).parent;
+    if (parent) visit(parent);
+    for (const ref of inputs.get(id)) visit(ref);
+    done.add(id);
+    order.push(id);
+  }
+  function dependsOn(source,id) {
+    const stack=[source], seen=new Set();
+    while (stack.length) {
+      const a=stack.pop();
+      if (a===id) return true;
+      if (!a || seen.has(a)) continue;
+      seen.add(a);
+      stack.push(nodes.get(a).parent,...inputs.get(a));
+    }
+    return false;
+  }
+  for (const n of nodes.values()) {
+    if (!n.parent) continue;
+    for (const r of n.relations) {
+      if (!inputTypes.has(r.type) || r.type==='decomposes' || r.type==='proposes') continue;
+      if (created.get(r.target).seq>created.get(n.id).seq && !dependsOn(r.target,n.id))
+        inputs.get(n.id).add(r.target);
+    }
+  }
+  for (const id of created.keys()) visit(id);
+}
+// A dotted parent identifies a branch, whereas the node's references identify
+// its inputs. Only the current replay prefix can contribute predecessors.
+function directInputs(id) {
+  const direct=new Set(), derived=new Set();
+  const earlier=target=>created.get(target).seq<created.get(id).seq;
+  for (const {type,target} of nodes.get(id).relations) {
+    if (!earlier(target) || !inputTypes.has(type)) continue;
+    if (type==='derives_from') derived.add(target);
+    else direct.add(target);
+  }
+  // Questions may also have been split and hypotheses proposed by the earlier node.
+  for (const {type,target} of incoming.get(id)) {
+    if (earlier(target) && (type==='proposes' || type==='decomposes')) direct.add(target);
+  }
+  // For A → B → C, a second citation of A in C is available on selection.
+  // Never prune distinct synthesis inputs, review targets or independent checks.
+  if (derived.size>1) {
+    const stack=[...derived], seen=new Set();
+    while (stack.length) {
+      const source=stack.pop();
+      if (seen.has(source)) continue;
+      seen.add(source);
+      for (const r of nodes.get(source).relations) {
+        if (r.type!=='derives_from' || created.get(r.target).seq>=created.get(source).seq) continue;
+        derived.delete(r.target);
+        stack.push(r.target);
+      }
+    }
+  }
+  for (const source of derived) direct.add(source);
+  return direct;
+}
+// Visibility is governed by dotted IDs. For placement, follow the evidence
+// graph instead, so a new top-level hypothesis can continue an earlier finding.
+function layout() {
+  positions.clear(); primaryLinks.clear(); blocks.clear();
+  for (const id of order) {
+    const parent=nodes.get(id).parent;
+    if (parent && (!positions.has(parent) || folded.has(parent))) continue;
+    const refs=inputs.get(id), sources=new Set();
+    // The opening plan precedes the branches without becoming evidence for them.
+    const afterPlan=parent===root && id!=='R1.M1' && positions.has('R1.M1')
+      && (!refs.size || (refs.size===1 && refs.has(root)));
+    const predecessors=afterPlan ? ['R1.M1'] : refs.size ? refs : [parent];
+    for (const ref of predecessors) {
+      let a=ref;
+      while (a && !positions.has(a)) a=nodes.get(a).parent;
+      if (!a || a===id) continue;
+      sources.add(a);
+      primaryLinks.set(a+'>'+id,{a,b:id,kind:refs.has(ref) && a===ref?'flow':'branch'});
+    }
+
+    // A reference to an ancestor does not create another concurrent input.
+    // Keep every declared link for inspection, including review and synthesis.
+    const frontier=new Set(sources);
+    if (sources.size>1) {
+      const seen=new Set(), stack=[...sources];
+      while (stack.length) {
+        const a=stack.pop();
+        if (seen.has(a)) continue;
+        seen.add(a);
+        for (const prior of positions.get(a).parents) {
+          frontier.delete(prior);
+          stack.push(prior);
+        }
+      }
+    }
+    // Inside a chain of checks, show the earlier test context on selection.
+    // Keep distinct inputs into syntheses and reviews even when transitive.
+    if (nodes.get(id).type==='verification') {
+      for (const a of sources) if (!frontier.has(a)) primaryLinks.delete(a+'>'+id);
+    }
+    const parents=[...frontier].map(a=>positions.get(a));
+    const owner=parents.length ? parents.reduce(commonScope) : null;
+    const p={id,parents:frontier,owner,depth:owner ? owner.depth+1 : 0,branches:[],joins:[]};
+    positions.set(id,p);
+    if (!owner) continue;
+    if (parents.length===1) owner.branches.push(p);
+    else {
+      // A merge consuming another merge must start in a later column.
+      p.stage=0;
+      for (let source of parents) {
+        while (source.owner!==owner && source!==owner) source=source.owner;
+        if (source!==owner && source.stage!==undefined) p.stage=Math.max(p.stage,source.stage+1);
+      }
+      (owner.joins[p.stage]??=[]).push(p);
+    }
+  }
+  const main=positions.get(root);
+  arrange(main,26,32);
+  width=main.right+26;
+  height=main.bottom+32;
+  // Boundaries communicate membership. They don't add any new edges.
+  for (const [id,p] of positions) {
+    const type=nodes.get(id).type;
+    if (type!=='hypothesis' && type!=='question') continue;
+    if (folded.has(id) || !children.get(id).length) continue;
+    let right=p.x+W, top=p.y, bottom=p.y+H;
+    for (const [child,q] of positions) {
+      // Cross-branch reviews are downstream of more than one block, even
+      // when their ID belongs to the reviewer.
+      if (!child.startsWith(id+'.') || commonScope(p,q)!==p) continue;
+      right=Math.max(right,q.x+W);
+      top=Math.min(top,q.y);
+      bottom=Math.max(bottom,q.y+H);
+    }
+    if (right===p.x+W) continue;
+    blocks.set(id,{x:p.x,top,bottom,right});
+  }
+  // A new hypothesis may emerge alongside a subsequent check of its source.
+  // Contain the whole sub-block instead of cutting through its middle.
+  for (const [id,b] of [...blocks].reverse()) {
+    const p=positions.get(id);
+    for (let ancestor=p.owner;ancestor;ancestor=ancestor.owner) {
+      const outer=blocks.get(ancestor.id);
+      if (!outer || b.x>=outer.right) continue;
+      b.nested=true;
+      outer.right=Math.max(outer.right,b.right);
+      outer.top=Math.min(outer.top,b.top);
+      outer.bottom=Math.max(outer.bottom,b.bottom);
+      break;
+    }
+  }
+  for (const b of blocks.values()) {
+    const pad=b.nested ? 10 : 18;
+    b.x-=pad; b.y=b.top-pad;
+    b.w=b.right-b.x+pad; b.h=b.bottom-b.y+pad;
+  }
+}
+
+function commonScope(a,b) {
+  while (a.depth>b.depth) a=a.owner;
+  while (b.depth>a.depth) b=b.owner;
+  while (a!==b) { a=a.owner; b=b.owner }
+  return a;
+}
+
+function shift(p,dy) {
+  p.y+=dy; p.bottom+=dy;
+  for (const b of p.branches) shift(b,dy);
+  for (const group of p.joins) for (const b of group) shift(b,dy);
+}
+
+// First stack complete, independent subgraphs. Then position each join to the
+// right of that stack, centered on its sources, reserving room for its outputs.
+function arrange(p,x,top) {
+  p.x=x; p.right=x+W; p.bottom=top+H;
+  let next=top;
+  for (const child of p.branches) {
+    arrange(child,x+DX,next);
+    p.right=Math.max(p.right,child.right);
+    p.bottom=child.bottom;
+    next=child.bottom+DY-H+(['hypothesis','question'].includes(nodes.get(child.id).type)?32:0);
+  }
+  const list=p.branches;
+  p.y=list.length ? (list[0].y+list[list.length-1].y)/2 : top;
+  for (const group of p.joins) {
+    const left=p.right+DX-W;
+    for (const child of group) {
+      const ys=[...child.parents].map(id=>positions.get(id).y);
+      child.ideal=(Math.min(...ys)+Math.max(...ys))/2;
+    }
+    group.sort((a,b)=>a.ideal-b.ideal);
+    let cursor=top;
+    for (const child of group) {
+      arrange(child,left,cursor);
+      const offset=Math.max(0,child.ideal-child.y);
+      if (offset) shift(child,offset);
+      cursor=child.bottom+DY-H;
+      p.right=Math.max(p.right,child.right);
+    }
+    p.bottom=Math.max(p.bottom,cursor-(DY-H));
+  }
+}
+
+// Round only interior corners, leaving the first and last segments perpendicular
+// to the actual card edges. This keeps the marker pointing right or down.
+function route(points) {
+  const part=(x,y,r)=>Math.sign(y-x)*Math.min(Math.abs(y-x)/2,r);
+  let d='M'+points[0].join(' ');
+  for (let i=1;i<points.length-1;i++) {
+    const [x,y]=points[i], a=points[i-1], b=points[i+1];
+    d+=' L'+(x+part(x,a[0],8))+' '+(y+part(y,a[1],8));
+    d+=' Q'+x+' '+y+' '+(x+part(x,b[0],8))+' '+(y+part(y,b[1],8));
+  }
+  return d+' L'+points[points.length-1].join(' ');
+}
+
+// Longer dependencies use the nearest open horizontal corridor. Only the
+// gutters between columns contain turns, so an arrow never crosses a card.
+function corridor(x1,x2,y1,y2,used) {
+  const lo=Math.min(x1,x2), hi=Math.max(x1,x2);
+  const obstacles=[], candidates=[y1,y2,12,height-12];
+  for (const p of positions.values()) {
+    if (p.x>=hi || p.x+W<=lo) continue;
+    obstacles.push([p.y-12,p.y+H+12]);
+    candidates.push(p.y-19,p.y+H+19);
+  }
+  for (const lane of used) {
+    if (lane.lo<hi && lane.hi>lo) candidates.push(lane.y-10,lane.y+10);
+  }
+  let best=12, cost=Infinity;
+  for (const y of candidates) {
+    if (y<4 || y>height-4 || obstacles.some(([a,b])=>a<y && y<b)) continue;
+    const overlap=used.some(t=>t.lo<hi && t.hi>lo && Math.abs(t.y-y)<8);
+    const length=Math.abs(y-y1)+Math.abs(y-y2)+Math.abs(y-y1)*.15+(overlap?height*3:0);
+    if (length<cost) { cost=length; best=y }
+  }
+  used.push({lo,hi,y:best});
+  return best;
+}
+function arrowPath(e,used) {
+  const p=positions.get(e.a), q=positions.get(e.b);
+  const x1=p.x+W, x2=q.x, y1=p.y+H/2, y2=q.y+e.inset;
+  if (q.x===p.x+DX) {
+    if (y1===y2) return 'M'+x1+' '+y1+' H'+x2;
+    const turn=(x1+x2)/2;
+    if (Math.abs(y2-y1)<H) {
+      return 'M'+x1+' '+y1+' H'+(x1+15)+' C'+turn+' '+y1+' '+turn+' '+y2+' '+(x2-19)+' '+y2+' H'+x2;
+    }
+    return route([[x1,y1],[turn,y1],[turn,y2],[x2,y2]]);
+  }
+  const start=x1+24, end=x2-e.turn;
+  const y=corridor(start,end,y1,y2,used);
+  const pts=[[x1,y1]];
+  if (y!==y1) pts.push([start,y1],[start,y]);
+  if (y!==y2) pts.push([end,y],[end,y2]);
+  pts.push([x2,y2]);
+  return route(pts);
+}
+
+function highlight() {
+  const links=new Map(primaryLinks);
+  for (const [id,b] of cards) {
+    b.setAttribute('aria-pressed',String(id===current));
+    b.setAttribute('data-contribution',contribution(id));
+    b.classList.remove('related');
+  }
+  updateAgentBar();
+  for (const [id,block] of blocks) {
+    block.box.classList.toggle('activeBlock',current===id || current.startsWith(id+'.'));
+  }
+  for (const r of [...nodes.get(current).relations,...incoming.get(current)]) {
+    if (!cards.has(r.target)) continue;
+    cards.get(r.target).classList.add('related');
+    const [a,b]=created.get(current).seq<created.get(r.target).seq ? [current,r.target] : [r.target,current];
+    if (a===root && primaryLinks.has('R1.M1>'+b)) continue;
+    if (!links.has(a+'>'+b) && !links.has(b+'>'+a)) links.set(a+'>'+b,{a,b,kind:'extra'});
+  }
+  const arrivals=new Map();
+  for (const e of links.values()) {
+    if (!arrivals.has(e.b)) arrivals.set(e.b,[]);
+    arrivals.get(e.b).push(e);
+  }
+  for (const group of arrivals.values()) {
+    group.sort((a,b)=>positions.get(a.a).y-positions.get(b.a).y);
+    group.forEach((edge,i)=>{
+      const f=group.length===1 ? .5 : i/(group.length-1);
+      edge.inset=H*(.18+.64*f);
+      edge.turn=23+f*32;
+    });
+  }
+  edges.replaceChildren();
+  edges.setAttribute('width',width);
+  edges.setAttribute('height',height);
+  const colors=['#819995','#3c847a','#007566'];
+  for (const [i,color] of colors.entries()) {
+    const marker=svg('marker',{id:'head'+i,viewBox:'0 0 10 10',markerWidth:5,
+      markerHeight:5,refX:10,refY:5,orient:'auto'});
+    marker.append(svg('path',{d:'M0 0 L10 5 L0 10 L2 5 Z',fill:color}));
+    edges.append(marker);
+  }
+  const used=[], focused=[];
+  for (const edge of links.values()) {
+    const {a,b,kind}=edge, active=a===current || b===current;
+    const d=arrowPath(edge,used);
+    const i=active ? 2 : kind==='branch' ? 0 : 1;
+    const path=svg('path',{d,fill:'none',stroke:colors[i],'stroke-width':active?3:2.4,
+      'data-from':a,'data-to':b,'data-kind':kind,'marker-end':'url(#head'+i+')'});
+    if (kind==='extra') path.setAttribute('stroke-dasharray','7 5');
+    if (activeAgent && !active && (contribution(a)==='other' || contribution(b)==='other'))
+      path.setAttribute('opacity','.25');
+    if (active) focused.push(path);
+    else edges.append(path);
+  }
+  edges.append(...focused);
+}
+function toggleBranch(id) {
+  pause();
+  const before=cards.get(id).getBoundingClientRect();
+  if (folded.has(id)) folded.delete(id);
+  else {
+    folded.add(id);
+    if (current.startsWith(id+'.')) current=id;
+  }
+  draw();
+  detail();
+  const after=cards.get(id).getBoundingClientRect();
+  view.scrollLeft+=after.left-before.left;
+  view.scrollTop+=after.top-before.top;
+  reveal(id);
+}
+function shortTitle(n) {
+  return (n.short_title || shortTitles[n.id] || n.title).replace(/\s+/g,' ').trim();
+}
+function statusLabel(n) {
+  return n.type==='methodology' ? 'Recorded' : labels[n.status];
+}
+
+// Each agent has one entry per distinct node, ordered by first contribution.
+const actorColors=['#006f62','#4b5ab5','#8b437b','#a44d1d','#176992','#4a7034'];
+const actorColor=id=>actorColors[(Number(id.slice(1))-1)%actorColors.length];
+function assignment(id) {
+  const task=agents.get(id);
+  return task ? shortTitle(nodes.get(task.scope)) : 'Lead agent';
+}
+function contribution(id) {
+  if (!activeAgent) return 'all';
+  if (nodes.get(id).author===activeAgent) return 'author';
+  return contributions.get(id).has(activeAgent) ? 'editor' : 'other';
+}
+function tally(id) {
+  const items=work.get(id);
+  let own=0;
+  for (const key of items) if (nodes.get(key).author===id) own++;
+  return {own,edits:items.size-own};
+}
+function avatar(id) {
+  const tag=el('span','avatar',id);
+  tag.style.setProperty('--actor',actorColor(id));
+  return tag;
+}
+const roster=$('roster'), teamButton=$('teamButton');
+function toggleRoster(open) {
+  roster.hidden=!open;
+  teamButton.setAttribute('aria-expanded',String(open));
+  if (!open) return;
+  pause();
+  closeSearch();
+  roster.replaceChildren();
+  for (const id of ['',...work.keys()]) {
+    const option=el('button','member'), copy=el('span','copy');
+    const active=activeAgent===id;
+    option.setAttribute('aria-pressed',String(active));
+    if (id) {
+      const {own,edits}=tally(id), task=agents.get(id);
+      const role=task ? task.scope+' · '+assignment(id) : assignment(id);
+      copy.append(el('strong','ellipsis',role),el('small','',work.get(id).size
+        ? own+' created · '+edits+' edited'
+        : 'Assigned, no contributions yet'));
+      option.append(avatar(id),copy);
+    } else {
+      const symbol=el('span','avatar');
+      symbol.append(icon('team'));
+      copy.append(el('strong','','All agents'));
+      option.append(symbol,copy);
+    }
+    if (active) option.append(icon('check'));
+    option.onclick=()=>{focusAgent(id);teamButton.focus({preventScroll:true})};
+    roster.append(option);
+  }
+}
+teamButton.onclick=()=>toggleRoster(roster.hidden);
+function updateAgentBar() {
+  const id=activeAgent, bar=$('agentBar');
+  teamButton.title=id ? 'Agents · '+id+' · '+assignment(id) : 'Agents';
+  teamButton.replaceChildren(id ? avatar(id) : icon('team'),'Agents');
+  if (!id) teamButton.append(el('span','count',work.size));
+  teamButton.append(icon('down'));
+  bar.hidden=!id;
+  if (!id) return;
+  body.style.setProperty('--actor',actorColor(id));
+  $('agentTag').textContent=id;
+  $('agentName').textContent=assignment(id);
+  const {own,edits}=tally(id), list=[...work.get(id)], i=list.indexOf(current);
+  $('agentStats').replaceChildren(el('span','',own+' created'),el('span','',edits+' edited'));
+  $('agentStats').title='A solid border marks nodes this agent created. A dashed border marks edits to other agents’ nodes.';
+  $('agentPage').textContent=(i<0?'–':i+1)+' / '+list.length;
+  $('agentPrev').disabled=$('agentNext').disabled=!list.length || (list.length===1 && i===0);
+}
+function focusAgent(id,keepCurrent=false) {
+  if (id && !work.has(id)) return;
+  pause(); toggleRoster(false); closeSearch();
+  readingReview=false;
+  if (reading) showPanel(false);
+  activeAgent=requestedAgent=id;
+  if (id) {
+    const list=work.get(id);
+    if (!keepCurrent || !list.has(current)) current=list.values().next().value || agents.get(id)?.scope || root;
+    for (const node of list) expandPath(node);
+    expandPath(current);
+  }
+  $('agentBar').hidden=!id;
+  draw(); detail();
+  reveal(current,true);
+  if (typeof history!=='undefined' && location.protocol!=='file:') {
+    const hash=id ? '#agent='+id : '';
+    if (location.hash!==hash) history.replaceState(null,'',location.pathname+location.search+hash);
+  }
+}
+function visitContribution(offset) {
+  pause();
+  const list=[...work.get(activeAgent)], i=list.indexOf(current);
+  if (!list.length) return;
+  readingReview=false;
+  current=list[((i<0 && offset<0 ? 0 : i)+offset+list.length)%list.length];
+  if (!cards.has(current)) { expandPath(current); draw() }
+  else highlight();
+  reveal(current,true); detail();
+}
+control('agentPrev','left',()=>visitContribution(-1));
+control('agentNext','right',()=>visitContribution(1));
+control('agentClear','close',()=>focusAgent(''));
+
+// One issue list drives both the summary and the markers. Supporting nodes
+// remain links, so a failed check doesn't stain the entire branch.
+const reviewByNode=new Map(), purposeByNode=new Map();
+let review=reviews[0], reviewOn=!!review, readingReview=false, reviewItems=[], reviewScroll=0;
+let purposePanel=null;
+const purposeLabels={unfulfilled:'Unfulfilled',partial:'Partly fulfilled',unknown:'Unknown',fulfilled:'Fulfilled'};
+const issueLabel=count=>count===1 ? 'issue' : 'issues';
+const reviewLabel=(group,key)=>reviewLabels[group]?.[key] || key;
+const separateMethodology=report=>report.schema_version>=2;
+const percentText=value=>value==null ? '—' : value+'%';
+const reviewRating=item=>item.rating || (item.percent==null ? 'unknown' : 'methodology');
+const ratingText=item=>item.commitment ? (item.percent==null?'Not assessed':percentText(item.percent)) : reviewLabel('ratings',item.rating);
+function reviewTitle(item) {
+  if (item.kind) return item.title;
+  if (item.agent) return item.agent+' · '+assignment(item.agent);
+  return item.commitment || reviewLabel('criteria',item.criterion);
+}
+function reviewIssues(report,seq) {
+  const critical=item=>item.rating==='critical' || item.percent===0;
+  const weak=item=>item.rating==='weak' || critical(item);
+  const items=[];
+  const notes=report.annotations.filter(item=>item.at<=seq).sort((a,b)=>a.at-b.at);
+  for (const note of notes) {
+    // Match only the most recent premature closure of this exact check.
+    if (note.kind==='reopen' && ['strong','adequate'].includes(note.rating)) {
+      for (let i=items.length-1;i>=0;i--) {
+        const old=items[i];
+        if (old.kind==='early_close' && old.at<note.at && old.criterion===note.criterion
+            && old.nodes[0]===note.nodes[0]) {
+          items.splice(i,1);
+          break;
+        }
+      }
+    }
+    if (weak(note) || ['gap','early_close','overwork'].includes(note.kind)) items.push(note);
+  }
+  const priority=item=>critical(item)?0:weak(item)||item.percent<=50?1:2;
+  if (seq===(report.through_seq??events.length)) {
+    // Keep an overall rating in the full report when a concrete note
+    // already covers this criterion at the same node, at least as severely.
+    const additional=report.criteria.filter(c=>weak(c) && !items.some(n=>
+      c.criterion===n.criterion && c.nodes[0]===n.nodes[0] && priority(n)<=priority(c)));
+    // Older reviews combined deviations from the plan with research issues.
+    if (!separateMethodology(report))
+      items.push(...report.methodology.filter(m=>m.percent!=null && m.percent<100));
+    items.push(...additional,...report.agents.filter(weak));
+  }
+  return items.sort((a,b)=>priority(a)-priority(b));
+}
+function projectReview() {
+  reviewByNode.clear();
+  purposeByNode.clear();
+  reviewItems=[];
+  if (!review) return;
+  const issues=reviewIssues(review,step);
+  $('reviewCount').hidden=!issues.length;
+  $('reviewCount').textContent=issues.length;
+  const title='Research review · '+issues.length+' '+issueLabel(issues.length);
+  $('reviewToggle').title=title;
+  $('reviewToggle').setAttribute('aria-label',title);
+  if (!reviewOn) return;
+  if (step===events.length && review.schema_version===3)
+    for (const item of review.purpose) purposeByNode.set(item.nodes[0],item);
+  reviewItems=issues;
+  for (const item of issues) {
+    const id=item.nodes[0];
+    if (!reviewByNode.has(id)) reviewByNode.set(id,[]);
+    reviewByNode.get(id).push(item);
+  }
+}
+function markReview(id,card) {
+  const verdict=purposeByNode.get(id)?.verdict;
+  if (verdict==='partial' || verdict==='unfulfilled') {
+    card.setAttribute('data-purpose',verdict);
+    const mark=el('span','purposeMark',verdict==='partial'?'◐':'×');
+    const label='Purpose · '+purposeLabels[verdict];
+    mark.append(el('span','verbose',' '+purposeLabels[verdict]));
+    card.append(mark);
+    card.title+='\n'+label;
+    card.setAttribute('aria-label',card.title);
+  }
+  const items=reviewByNode.get(id);
+  if (!items) return;
+  const gaps=items.filter(item=>item.kind==='gap');
+  card.setAttribute('data-review',reviewRating(items[0]));
+  if (gaps.length) card.setAttribute('data-gap',gaps.map(i=>i.id).join(' '));
+  const label=issueLabel(items.length);
+  const mark=el('span','reviewMark',items.length);
+  mark.append(el('span','verbose',label));
+  card.title+='\n'+items.map(item=>reviewTitle(item)).join('\n');
+  card.setAttribute('aria-label',card.title);
+  card.append(mark);
+}
+function reviewLink(id,anchor=false,label=id) {
+  const link=el('button',anchor?'mono anchor':'mono',label);
+  link.title=id+' · '+nodes.get(id).title;
+  link.setAttribute('aria-label',link.title);
+  link.onclick=()=>{
+    if (mode==='overview') { mode='auto'; size() }
+    select(id);
+    reveal(id,true);
+  };
+  return link;
+}
+function reviewDetails(item,includeFix=true) {
+  const box=el('div','reviewItem');
+  if (item.kind) {
+    box.append(el('div','context',item.id+' · '+reviewLabel('kinds',item.kind)+' · '+reviewLabel('criteria',item.criterion)));
+    const when=el('button','reviewStep','Layer '+item.layer+' · step '+item.at);
+    when.title='Go to event '+item.at;
+    when.onclick=()=>{
+      go(item.at,false,item.nodes[0]);
+      if (reading) showPanel(false);
+    };
+    box.append(when);
+  }
+  const reason=el('p','',item.reason);
+  if (['partial','unfulfilled'].includes(item.verdict)) reason.prepend(el('strong','','Impact · '));
+  box.append(reason);
+  if (includeFix && item.recommendation) {
+    const fix=el('p','',item.recommendation);
+    if (item.verdict) fix.prepend(el('strong','','Recommendation · '));
+    box.append(fix);
+  }
+  const links=el('div','reviewLinks');
+  for (const id of item.nodes) links.append(reviewLink(id,id===item.nodes[0]));
+  if (item.agent && work.has(item.agent)) {
+    const agent=el('button');
+    agent.append(icon('agent'),'Highlight '+item.agent);
+    agent.onclick=()=>focusAgent(item.agent);
+    links.append(agent);
+  }
+  box.append(links);
+  return box;
+}
+function problemItem(item,inspecting=false) {
+  const box=el('article','problem'), heading=el('div','problemTitle');
+  box.setAttribute('data-review',reviewRating(item));
+  const title=item.commitment ? 'Methodology · '+percentText(item.percent)+' · '+item.commitment : reviewTitle(item);
+  heading.append(el('span','problemNumber',reviewItems.indexOf(item)+1),el('h3','',title));
+  box.append(heading);
+  const info=el('div','problemInfo'), detail=el('details');
+  const label=el('summary','','Why');
+  detail.append(label,el('span','rating',ratingText(item)),reviewDetails(item,false));
+  if (!inspecting) {
+    const id=item.nodes[0], jump=el('button','locate');
+    jump.append(icon('map'),el('span','mono ellipsis',id));
+    jump.title='Show on map · '+nodes.get(id).title;
+    jump.setAttribute('aria-label',jump.title);
+    jump.onclick=()=>{
+      pause();
+      current=id;
+      expandPath(id);
+      if (mode==='overview'||mode==='fit') mode='auto';
+      draw(); reveal(id,true);
+      if (reading) showPanel(false);
+    };
+    info.append(jump);
+  } else {
+    detail.open=true;
+  }
+  info.append(detail);
+  box.append(el('p','fix',item.recommendation),info);
+  return box;
+}
+function reviewRow(item) {
+  const row=el('details','reviewRow'), label=el('summary');
+  row.setAttribute('data-review',reviewRating(item));
+  const prefix=item.kind ? item.at+' · ' : '';
+  label.append(el('span','name',prefix+reviewTitle(item)),el('span','rating',ratingText(item)));
+  row.append(label,reviewDetails(item));
+  return row;
+}
+function methodologyReview() {
+  const box=el('details','reviewMethodology'), label=el('summary','','Methodology adherence · ');
+  const items=review.methodology, score=review.scores.methodology;
+  const missed=items.filter(m=>m.percent===0).length;
+  const partial=items.filter(m=>m.percent>0 && m.percent<100).length;
+  const unknown=items.filter(m=>m.percent==null).length;
+  const counts=[missed+' unmet',partial+' partly met'];
+  if (unknown) counts.push(unknown+' not assessed');
+  label.append(el('strong','',score==null?'Not assessed':percentText(score)),el('span','counts',counts.join(' · ')));
+  box.append(label,el('div','identity',review.methodology_reviewer),el('p','reviewText',review.methodology_summary));
+  const links=el('div','reviewLinks');
+  links.append(reviewLink('R1.M1',true,'Original plan · R1.M1'));
+  box.append(links,el('p','identity',(items.length-unknown)+' of '+items.length+' assessed. The score is the average completion rate for assessed commitments.'));
+  for (const item of items) box.append(reviewRow(item));
+  return box;
+}
+function purposeBadge(verdict,count) {
+  const label=purposeLabels[verdict];
+  const badge=el('span','rating',count==null ? label : count+' '+label.toLowerCase());
+  badge.setAttribute('data-purpose',verdict);
+  return badge;
+}
+function purposeReview() {
+  const box=el('details','reviewPurpose'), label=el('summary','','Purpose fulfillment');
+  const counts=el('span','counts');
+  label.append(counts);
+  box.append(label,el('div','identity',review.purpose_reviewer),el('p','reviewText',review.purpose_summary));
+  for (const verdict of Object.keys(purposeLabels)) {
+    const count=review.purpose_counts[verdict];
+    counts.append(purposeBadge(verdict,count));
+    if (!count) continue;
+    let group=box;
+    if (verdict==='fulfilled') {
+      group=el('details','fulfilled');
+      group.open=count===review.purpose.length;
+      group.append(el('summary','',count===1?'1 fulfilled purpose':count+' fulfilled purposes'));
+      box.append(group);
+    }
+    for (const item of review.purpose) {
+      if (item.verdict!==verdict) continue;
+      const row=el('details','reviewRow'), head=el('summary');
+      const node=nodes.get(item.nodes[0]);
+      head.append(el('span','name',shortTitle(node)),purposeBadge(verdict));
+      row.open=verdict==='unfulfilled' || verdict==='partial';
+      const details=reviewDetails(item);
+      if (node.purpose) {
+        const intent=el('p','',node.purpose);
+        intent.prepend(el('strong','','Purpose · '));
+        details.prepend(intent);
+      }
+      row.append(head,details);
+      group.append(row);
+    }
+  }
+  return box;
+}
+const researchScores=[['quality','Quality'],['efficiency','Efficiency']];
+const jointScores=[['quality','Quality'],['methodology','Methodology'],['efficiency','Process']];
+function reviewFull(final,scoreLabels) {
+  const full=el('details','reviewFull');
+  full.open=final;
+  full.append(el('summary','',final?'Full review':'Notes through step '+step));
+  const section=(name,items)=>{
+    if (!items.length) return;
+    full.append(el('h3','',name+' · '+items.length));
+    const layers=[...new Set(items.map(item=>item.layer).filter(Number.isInteger))].sort((a,b)=>a-b);
+    const rows=[];
+    if (layers.length>1) {
+      const filter=el('select');
+      filter.setAttribute('aria-label','Dependency depth');
+      for (const layer of ['',...layers]) {
+        const option=el('option','',layer===''?'All layers':'Layer '+layer);
+        option.value=String(layer);
+        filter.append(option);
+      }
+      filter.onchange=()=>rows.forEach((row,i)=>{row.hidden=filter.value!=='' && items[i].layer!==Number(filter.value)});
+      full.append(filter);
+    }
+    for (const item of items) {
+      const row=reviewRow(item);
+      rows.push(row);
+      full.append(row);
+    }
+  };
+  if (final) {
+    const stamp=reviewFormat.format(new Date(review.created_at));
+    full.append(el('div','identity',review.reviewer+' · '+stamp),el('p','reviewText',review.summary));
+    section('Criteria',review.criteria);
+    if (!separateMethodology(review)) section('Methodology',review.methodology);
+    section('Agents',review.agents);
+  }
+  section('Notes by step',review.annotations.filter(n=>n.at<=step).sort((a,b)=>a.at-b.at));
+  if (final) {
+    const help=el('div','reviewHelp');
+    const explanation=separateMethodology(review) ? 'Quality and efficiency' : 'Quality and process';
+    help.append(el('h3','','How to read scores and layers'),
+      el('p','',explanation+' show the percentage of available points earned. Strong earns 3 points, adequate 2, weak 1 and critical 0. Unassessed items do not count.'));
+    if (!separateMethodology(review)) help.append(el('p','','The methodology score averages the completion percentages of assessed commitments.'));
+    for (const [key,label] of scoreLabels) {
+      const coverage=review.coverage?.[key];
+      if (coverage) help.append(el('div','',label+' · '+coverage.assessed+' of '+coverage.total+' assessed'));
+    }
+    help.append(el('p','','The layer counts the links in the longest chain of inputs leading to the first node in a note. If a node has no inputs, the chain follows its parent.'));
+    full.append(help);
+  }
+  return full;
+}
+function renderReview() {
+  const content=$('reviewContent'), final=step===events.length;
+  const separate=separateMethodology(review), scoreLabels=separate?researchScores:jointScores;
+  $('reviewPanel').scrollTop=0;
+  $('reviewHeading').textContent=reviewItems.length
+    ? reviewItems.length+' '+issueLabel(reviewItems.length)+' to address' : 'Research review';
+  content.replaceChildren();
+  if (!separate) content.append(el('p','identity','This older review combines research and methodology. Issues may include departures from the plan.'));
+  if (!final) {
+    const notice=el('div','reviewNotice','Review through step '+step+' of '+events.length);
+    const end=el('button');
+    end.append(icon('last'),'Jump to end');
+    end.onclick=()=>go(events.length);
+    notice.append(end);
+    content.append(notice);
+  }
+  if (!reviewItems.length) {
+    const unassessed=scoreLabels.every(([key])=>review.scores[key]==null);
+    const empty=unassessed?'The trace contains too little information to assess the research.':
+      separate?'The reviewer found no issues with the research.':'The reviewer found no issues to address.';
+    content.append(el('p','reviewText',final?empty:'No issues recorded through this step.'));
+  }
+  for (const item of reviewItems.slice(0,3)) content.append(problemItem(item));
+  if (reviewItems.length>3) {
+    const more=el('details','reviewMore');
+    const count=reviewItems.length-3;
+    more.append(el('summary','',count+' more '+issueLabel(count)));
+    for (const item of reviewItems.slice(3)) more.append(problemItem(item));
+    content.append(more);
+  }
+  if (final) {
+    const scores=el('div','reviewScores');
+    for (const [key,label] of scoreLabels) {
+      const score=el('span','',label);
+      score.append(el('strong','',percentText(review.scores[key])));
+      scores.append(score);
+    }
+    const hasPlanReview=separate && review.methodology.length;
+    const scope=hasPlanReview?'The research reviewer did not see the plan or verify the facts.':'The reviewer used only the trace and did not verify the facts.';
+    content.append(scores,el('div','identity',scope));
+    if (hasPlanReview) content.append(methodologyReview());
+    // Keep expanded rows when returning from an evidence link.
+    if (purposeByNode.size) content.append(purposePanel??=purposeReview());
+  }
+  content.append(reviewFull(final,scoreLabels));
+}
+function showReviewSummary() {
+  pause(); closeSearch(); toggleRoster(false);
+  readingReview=true;
+  detail();
+  if (phone.matches) showPanel(true);
+  $('reviewPanel').scrollTop=reviewScroll;
+}
+function setReview(enabled) {
+  pause(); closeSearch(); toggleRoster(false);
+  reviewScroll=0;
+  purposePanel=null;
+  reviewOn=readingReview=enabled;
+  $('reviewToggle').setAttribute('aria-pressed',String(enabled));
+  if (enabled) {
+    const first=reviewIssues(review,step)[0];
+    if (first) {
+      current=first.nodes[0];
+      expandPath(current);
+      if (mode==='overview'||mode==='fit') mode='auto';
+    }
+  }
+  draw(); detail();
+  if (enabled) reveal(current,true);
+  if (phone.matches) showPanel(enabled);
+}
+$('reviewToggle').hidden=!reviews.length;
+if (reviews.length) {
+  body.classList.add('withReviews');
+  $('reviewToggle').prepend(icon('shield'));
+  $('reviewToggle').setAttribute('aria-pressed','true');
+  $('reviewToggle').onclick=()=>setReview(!readingReview || phone.matches && !reading);
+  control('reviewClose','close',()=>setReview(false));
+  const version=$('reviewVersion');
+  version.hidden=reviews.length===1;
+  for (const [i,entry] of reviews.entries()) {
+    const stamp=reviewFormat.format(new Date(entry.created_at));
+    const option=el('option','','Version '+(reviews.length-i)+' · '+stamp);
+    option.title=entry.id;
+    option.value=entry.id;
+    version.append(option);
+  }
+  version.value=review.id;
+  version.onchange=()=>{
+    review=reviews.find(entry=>entry.id===version.value);
+    setReview(true);
+  };
+}
+
+function draw() {
+  layout();
+  projectReview();
+  edges=svg('svg',{id:'edges','aria-hidden':'true'});
+  tree.replaceChildren();
+  for (const [id,block] of blocks) {
+    const box=el('div','block '+nodes.get(id).type+(block.nested?' nested':''));
+    block.box=box;
+    box.setAttribute('aria-hidden','true');
+    box.style.left=block.x+'px'; box.style.top=block.y+'px';
+    box.style.width=block.w+'px'; box.style.height=block.h+'px';
+    tree.append(box);
+  }
+  tree.append(edges);
+  cards.clear();
+  $('key').replaceChildren();
+  for (const [id,p] of positions) {
+    const n=nodes.get(id), [kind,,,symbol]=kinds[n.type];
+    const box=el('div','node'), b=el('button','card '+n.type);
+    box.style.left=p.x+'px'; box.style.top=p.y+'px';
+    tint(n,box);
+    const top=el('span','row'), state=n.outcome||n.status;
+    const badge=el('span','state '+state);
+    badge.title=n.outcome ? labels[state] : statusLabel(n);
+    badge.append(icon(state,true));
+    const code=id.split('.').pop(), name=shortTitle(n);
+    top.append(icon(symbol),el('span','category',kind),el('span','code',code),badge);
+    const base=el('span','row meta'), creation=created.get(id);
+    const clock=el('time','',formatTime(creation));
+    clock.dateTime=creation.at;
+    clock.title='Node created at event '+creation.seq;
+    base.append(el('span','mono ellipsis',n.id),clock,el('span','',n.author));
+    b.append(top,el('strong',name.length>48?'long':'',name),base,el('span',name.length>15?'short long':'short',name));
+    if (n.type==='hypothesis') {
+      const item=el('button');
+      item.append(el('b','',code),el('span','ellipsis',name));
+      item.title=n.title;
+      item.onclick=()=>select(id);
+      $('key').append(item);
+    }
+    b.title=[n.id,n.type==='methodology' ? kind : n.title,statusLabel(n),labels[n.outcome]].filter(Boolean).join(' · ');
+    b.setAttribute('aria-label',b.title);
+    markReview(id,b);
+    b.onclick=()=>select(id);
+    cards.set(id,b);
+    box.append(b);
+    if (children.get(id).length) {
+      box.classList.add('branch');
+      const toggle=el('button','fold',folded.has(id)?'+':'−');
+      toggle.title=(folded.has(id)?'Expand ':'Collapse ')+id;
+      toggle.setAttribute('aria-label',toggle.title);
+      toggle.setAttribute('aria-expanded',String(!folded.has(id)));
+      toggle.onclick=()=>{
+        toggleBranch(id);
+        cards.get(id).nextElementSibling.focus({preventScroll:true});
+      };
+      box.append(toggle);
+    }
+    tree.append(box);
+  }
+  const collapsed=Array.from(folded).some(id=>nodes.has(id));
+  $('branches').disabled=!children.get(root).length;
+  $('branches').title=collapsed?'Expand all branches':'Collapse branches';
+  control('branches',collapsed?'expand':'collapse',()=>{
+    pause();
+    if (collapsed) folded.clear();
+    else {
+      const branches=children.get(root).filter(id=>children.get(id).length);
+      for (const id of branches.length ? branches : [root]) folded.add(id);
+      current=root;
+    }
+    draw(); detail(); reveal(current);
+  });
+  size();
+  highlight();
+}
+const MAX_ZOOM=3;
+function fitZoom() {
+  return Math.min(1,Math.max(1,view.clientWidth-2*PADDING)/width,
+                    Math.max(1,view.clientHeight-2*PADDING)/height);
+}
+function size() {
+  const fit=fitZoom();
+  if (mode==='fit') zoom=fit;
+  else if (mode==='overview') {
+    // On a narrow display show a full stack, keeping horizontal pan available.
+    const fitHeight=(view.clientHeight-2*PADDING)/height;
+    zoom=phone.matches ? Math.max(fit,Math.min(.27,Math.max(.20,fitHeight))) : Math.max(.18,fit);
+  } else if (mode==='auto') zoom=Math.max(fit,phone.matches ? .63 : .76);
+  // Extra space during a gesture keeps a pinch near the boundary anchored.
+  const padX=mode==='manual' ? view.clientWidth/2 : PADDING;
+  const padY=mode==='manual' ? (view.clientHeight+($('key').offsetHeight || 0))/2 : PADDING;
+  const w=Math.max(view.clientWidth,width*zoom+2*padX);
+  const h=Math.max(view.clientHeight,height*zoom+2*padY);
+  $('space').style.width=w+'px'; $('space').style.height=h+'px';
+  tree.style.left=(w-width*zoom)/2+'px'; tree.style.top=(h-height*zoom)/2+'px';
+  tree.style.transform='scale('+zoom+')';
+  body.classList.toggle('mini',zoom<.72);
+  body.classList.toggle('compact',zoom<.6);
+  body.classList.toggle('small',zoom<.49);
+  body.classList.toggle('tiny',zoom<.34);
+  body.classList.toggle('micro',zoom<.177);
+  $('percent').textContent=Math.round(zoom*100)+'%';
+  $('minus').disabled=zoom<=Math.min(.2,fit);
+  $('plus').disabled=zoom>=MAX_ZOOM;
+}
+function reveal(id,center=false) {
+  const p=positions.get(id);
+  if (!p) return;
+  const x=parseFloat(tree.style.left)+p.x*zoom, y=parseFloat(tree.style.top)+p.y*zoom;
+  if (center || x<view.scrollLeft+10 || x+W*zoom>view.scrollLeft+view.clientWidth-10)
+    view.scrollLeft=x+(W*zoom-view.clientWidth)/2;
+  if (center || y<view.scrollTop+10 || y+H*zoom>view.scrollTop+view.clientHeight-10)
+    view.scrollTop=y+(H*zoom-view.clientHeight)/2;
+}
+function worldAt(x,y) {
+  return {x:(view.scrollLeft+x-parseFloat(tree.style.left))/zoom,
+          y:(view.scrollTop+y-parseFloat(tree.style.top))/zoom};
+}
+function magnify(value,x=view.clientWidth/2,y=view.clientHeight/2,anchor=worldAt(x,y)) {
+  mode='manual';
+  zoom=Math.max(Math.min(.2,fitZoom()),Math.min(MAX_ZOOM,value));
+  size();
+  view.scrollLeft=parseFloat(tree.style.left)+anchor.x*zoom-x;
+  view.scrollTop=parseFloat(tree.style.top)+anchor.y*zoom-y;
+}
+function expandPath(id) {
+  for (let p=nodes.get(id).parent;p;p=nodes.get(p).parent) folded.delete(p);
+}
+function select(id) {
+  pause();
+  if (readingReview) reviewScroll=$('reviewPanel').scrollTop;
+  readingReview=false;
+  current=id;
+  if (!cards.has(id)) { expandPath(id); draw() }
+  else highlight();
+  reveal(id);
+  detail();
+  if (phone.matches) showPanel(true);
+}
+function showPanel(open) {
+  reading=open;
+  body.classList.toggle('reading',open);
+  $('map').inert=open;
+  if (open) {
+    $('back').replaceChildren(icon('back'),'Back to map');
+    $('back').focus({preventScroll:true});
+  } else {
+    cards.get(current)?.focus({preventScroll:true});
+  }
+}
+$('back').onclick=()=>showPanel(false);
+function jump(id,label) {
+  const b=el('button','jump'), row=el('span','row');
+  row.append(label,el('span','mono',id));
+  b.append(row,el('strong','',nodes.get(id).title));
+  b.title=nodes.get(id).title;
+  b.onclick=()=>{
+    closeSearch();
+    select(id);
+    if (!reading) cards.get(id).focus({preventScroll:true});
+  };
+  return b;
+}
+function section(name) {
+  const part=el('section');
+  part.append(el('h3','',name));
+  inspector.append(part);
+  return part;
+}
+function nodeText(n) {
+  const [task,purpose,result]=textLabels[n.type];
+  const normalize=text=>text.trim().replace(/\s+/g,' ');
+  const shown=new Set([normalize(n.title)]);
+  function part(label,text,outcome) {
+    const key=normalize(text||'');
+    const fresh=key && !shown.has(key);
+    if (!fresh && !outcome) return;
+    const highlight=label===result && n.status==='completed';
+    const box=el('div',highlight?'nodeText nodeResult':'nodeText');
+    if (label) box.append(el('h3','',label));
+    if (outcome) {
+      const verdict=el('div','verdict '+outcome);
+      verdict.append(icon(outcome,true),labels[outcome]);
+      box.append(verdict);
+    }
+    if (fresh) {
+      shown.add(key);
+      box.append(el('p','',text));
+    }
+    inspector.append(box);
+  }
+  // Only a methodology's legacy detail has a known role: the original plan.
+  part(task,n.task || (n.type==='methodology' ? n.detail : ''));
+  part(purpose,n.purpose);
+  if (result) part(result,n.result,n.outcome);
+  part(null,n.detail);
+}
+function detail() {
+  const n=nodes.get(current), [kind,,,symbol]=kinds[n.type];
+  inspector.replaceChildren();
+  inspector.hidden=readingReview;
+  $('reviewPanel').hidden=!readingReview;
+  if (readingReview) return renderReview();
+  $('reviewContent').replaceChildren();
+  inspector.scrollTop=0;
+  tint(n,inspector);
+  const top=el('div','row'), badge=el('span','badge'), state=el('span','state '+n.status);
+  badge.append(icon(symbol),kind);
+  state.append(icon(n.status,true),statusLabel(n));
+  top.append(badge,state);
+  const by=el('div','row credits'), delegate=agents.get(n.author);
+  for (const id of contributions.get(n.id)) {
+    const credit=el('button','credit');
+    credit.style.setProperty('--actor',actorColor(id));
+    const role=id===n.author ? 'Created by ' : 'Edited by ';
+    credit.append(icon('agent'),role+id);
+    credit.title='Highlight contributions by '+id;
+    credit.onclick=()=>focusAgent(id,true);
+    by.append(credit);
+  }
+  if (delegate) by.append('Assigned by '+delegate.parent);
+  for (const task of agents.values()) {
+    if (task.scope===n.id && !contributions.get(n.id).has(task.id)) by.append('Assigned to '+task.id);
+  }
+  inspector.append(top,el('div','mono identity',n.id),el('h2','',n.title),by);
+  const changes=events.slice(0,step).filter(e=>(e.node?.id||e.delegation?.scope)===n.id);
+  nodeText(n);
+  if (reviewOn) {
+    const item=purposeByNode.get(n.id);
+    if (item) {
+      const box=el('div','purposeDetail'), heading=el('h3','','Purpose fulfillment');
+      box.setAttribute('data-purpose',item.verdict);
+      heading.append(purposeBadge(item.verdict));
+      box.append(heading,reviewDetails(item));
+      inspector.append(box);
+    }
+    const back=el('button','reviewBack');
+    back.append(icon('back'),'Review overview');
+    back.onclick=showReviewSummary;
+    inspector.append(back);
+    for (const item of reviewByNode.get(n.id)||[]) inspector.append(problemItem(item,true));
+  }
+  if (children.get(n.id).length) {
+    const toggle=el('button','foldHere');
+    const closed=folded.has(n.id);
+    toggle.append(icon(closed?'expand':'collapse'),(closed?'Expand branch ':'Collapse branch ')+n.id);
+    toggle.setAttribute('aria-expanded',String(!closed));
+    toggle.onclick=()=>{
+      toggleBranch(n.id);
+      if (reading) showPanel(false);
+    };
+    inspector.append(toggle);
+  }
+  if (n.evidence.length) {
+    const sources=el('details','sourcesList');
+    sources.append(el('summary','','Sources and findings · '+n.evidence.length));
+    inspector.append(sources);
+    for (const entry of n.evidence) {
+      const item=el('div','evidence'), source=entry.source;
+      let ref=el('strong','',source);
+      if (/^https?:\/\//i.test(source)) {
+        ref=el('a','',source);
+        ref.href=source;
+        ref.rel='noopener noreferrer';
+        ref.target='_blank';
+      }
+      item.append(ref,el('p','',entry.note));
+      sources.append(item);
+    }
+  }
+  const inbound=incoming.get(n.id);
+  if (n.relations.length || inbound.length) {
+    const links=section('Links');
+    for (const r of n.relations) links.append(jump(r.target,relations[r.type][0]));
+    for (const r of inbound) links.append(jump(r.target,relations[r.type][1]));
+  }
+  const kids=children.get(n.id);
+  if (n.parent || kids.length) {
+    const hierarchy=section('Hierarchy');
+    if (n.parent) hierarchy.append(jump(n.parent,'↑ Parent node'));
+    for (const id of kids) hierarchy.append(jump(id,'↓ '+kinds[nodes.get(id).type][0]));
+  }
+  if (delegate) {
+    const agent=section('Assignment for '+delegate.id);
+    agent.append(jump(delegate.scope,'Branch'));
+    for (const id of delegate.context) agent.append(jump(id,'Context'));
+  }
+  const history=section('Node history');
+  for (const e of changes) {
+    const b=el('button','history');
+    b.append(formatTime(e),labels[e.action],e.agent+(e.delegation?' → '+e.delegation.id:''));
+    b.title='Go to event '+e.seq+' · '+timeTitle(e);
+    b.onclick=()=>go(e.seq);
+    history.append(b);
+  }
+}
+function search() {
+  const fragment=$('query').value.trim().toLowerCase();
+  const results=$('results');
+  results.replaceChildren();
+  results.hidden=!fragment;
+  if (!fragment) return;
+  for (const n of nodes.values()) {
+    if ([n.id,n.title,shortTitle(n),n.task,n.purpose,n.result,n.detail].join(' ').toLowerCase().includes(fragment))
+      results.append(jump(n.id,kinds[n.type][0]));
+  }
+  if (!results.childElementCount) results.textContent='No matching nodes';
+}
+$('search').prepend(icon('search'));
+function closeSearch() {
+  $('results').hidden=true;
+  $('query').value='';
+  body.classList.remove('searching');
+}
+control('find','search',()=>{
+  pause();
+  body.classList.add('searching');
+  $('query').focus();
+});
+control('cancel','close',()=>{
+  closeSearch();
+  $('find').focus();
+});
+$('query').onfocus=$('query').oninput=search;
+$('search').onkeydown=e=>{
+  if (e.key==='Escape') {
+    e.preventDefault();
+    if (phone.matches) $('cancel').click();
+    else closeSearch();
+  }
+  if (e.key==='Enter' && e.target===$('query') && !e.isComposing) {
+    e.preventDefault();
+    $('results').querySelector('button')?.click();
+  }
+};
+document.addEventListener('pointerdown',e=>{
+  if (!roster.hidden && !$('team').contains(e.target)) toggleRoster(false);
+  if (!$('search').contains(e.target)) {
+    if (phone.matches && body.classList.contains('searching')) closeSearch();
+    else $('results').hidden=true;
+  }
+});
+// Capture the touched element, so a stationary tap still reaches its button.
+// A new contact count starts a fresh gesture in the current camera frame.
+const pointers=new Map();
+let gesture, dragged=false;
+function contacts() {
+  const [a,b]=pointers.values();
+  if (!b) return a;
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:Math.hypot(a.x-b.x,a.y-b.y)};
+}
+function resetGesture() {
+  if (!pointers.size) { gesture=null; return }
+  const {x,y,gap}=contacts();
+  gesture={x,y,gap,zoom,left:view.scrollLeft,top:view.scrollTop,anchor:worldAt(x,y)};
+}
+function pointerPosition(e) {
+  const port=view.getBoundingClientRect();
+  return {x:e.clientX-port.left,y:e.clientY-port.top};
+}
+view.addEventListener('pointerdown',e=>{
+  if (e.button!==0) return;
+  if (timer) pause();
+  if (!pointers.size) dragged=false;
+  pointers.set(e.pointerId,pointerPosition(e));
+  e.target.setPointerCapture(e.pointerId);
+  if (pointers.size>1) dragged=true;
+  resetGesture();
+});
+view.addEventListener('pointermove',e=>{
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId,pointerPosition(e));
+  const {x,y,gap}=contacts();
+  if (pointers.size>1) {
+    if (gesture.gap<1) { resetGesture(); return }
+    magnify(gesture.zoom*gap/gesture.gap,x,y,gesture.anchor);
+  } else {
+    const dx=x-gesture.x,dy=y-gesture.y;
+    if (!dragged && Math.hypot(dx,dy)<5) return;
+    dragged=true;
+    view.scrollLeft=gesture.left-dx;
+    view.scrollTop=gesture.top-dy;
+  }
+});
+function pointerEnd(e) {
+  if (!pointers.delete(e.pointerId)) return;
+  resetGesture();
+}
+for (const type of ['pointerup','pointercancel','lostpointercapture']) view.addEventListener(type,pointerEnd);
+view.addEventListener('click',e=>{
+  if (dragged && e.detail!==0) { e.preventDefault(); e.stopPropagation() }
+},true);
+// Trackpad pinch arrives as a modified wheel event on desktop browsers.
+view.addEventListener('wheel',e=>{
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const {x,y}=pointerPosition(e);
+  magnify(zoom*Math.exp(-e.deltaY*.01),x,y);
+},{passive:false});
+control('minus','minus',()=>magnify(zoom/1.25));
+control('plus','plus',()=>magnify(zoom*1.25));
+control('percent',null,()=>{magnify(1);reveal(current,true)});
+control('fit','fit',()=>{mode='fit';size()});
+function screenMode() {
+  body.classList.toggle('phone',phone.matches);
+  if (!nodes.size) return;
+  closeSearch();
+  if (reading && !phone.matches) showPanel(false);
+  size();
+  reveal(current);
+  timeline();
+}
+phone.addEventListener('change',screenMode);
+new ResizeObserver(()=>{
+  if (!nodes.size) return;
+  size();
+  if (mode!=='manual') reveal(current);
+}).observe(view);
+
+function timeline() {
+  const e=events[step-1], length=events.length;
+  slider.max=length; slider.value=step; slider.disabled=length===1;
+  slider.style.setProperty('--progress',((step-1)/(length-1||1)*100)+'%');
+  $('stamp').dateTime=e.at;
+  $('stamp').textContent=formatTime(e);
+  $('stamp').title=timeTitle(e);
+  const desc=e.node ? e.node.id+' · '+e.node.title : e.delegation.scope+' → '+e.delegation.id;
+  const summary=e.agent+' · '+labels[e.action]+' · '+desc;
+  $('eventText').title=summary;
+  $('eventText').textContent=phone.matches && e.node ? e.agent+' · '+labels[e.action]+' · '+e.node.id : summary;
+  slider.setAttribute('aria-valuetext',step+' / '+length+' · '+summary);
+  $('progress').textContent=step+' / '+length;
+  $('first').disabled=$('prev').disabled=step<=1;
+  $('last').disabled=$('next').disabled=step===length;
+  $('play').disabled=length===1;
+}
+function pause() {
+  clearInterval(timer);
+  timer=null;
+  $('play').title='Play (Space)';
+  control('play','play',play);
+}
+function go(value, running=false, anchor=null) {
+  toggleRoster(false);
+  reviewScroll=0;
+  purposePanel=null;
+  if (!running || value>=events.length) pause();
+  if (mode==='overview') mode='auto';
+  step=Math.min(events.length,Math.max(1,value));
+  project();
+  const e=events[step-1];
+  current=anchor||e.node?.id||e.delegation.scope;
+  expandPath(current);
+  draw();
+  reveal(current);
+  detail();
+  timeline();
+  if (!$('results').hidden) search();
+}
+function play() {
+  if (events.length<2) return;
+  if (step===events.length) go(1);
+  $('play').title='Pause (Space)';
+  control('play','pause',pause);
+  timer=setInterval(()=>go(step+1,true),1450);
+}
+control('first','first',()=>go(1));
+control('prev','prev',()=>go(step-1));
+control('next','next',()=>go(step+1));
+control('last','last',()=>go(events.length));
+slider.oninput=()=>go(Number(slider.value));
+document.addEventListener('keydown',e=>{
+  if (e.key==='Escape' && !roster.hidden) {
+    toggleRoster(false);
+    teamButton.focus();
+    return;
+  }
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,select')) return;
+  if (e.key==='Escape' && reading) showPanel(false);
+  if (e.code==='Space' && !e.target.closest('button,a,summary')) {
+    e.preventDefault();
+    timer ? pause() : play();
+  }
+  if (e.key==='ArrowRight' || e.key==='ArrowLeft') {
+    e.preventDefault();
+    go(step+(e.key==='ArrowRight'?1:-1));
+  }
+});
+function connection(active) {
+  const stamp=$('mode');
+  stamp.textContent=active?'Live':'Disconnected';
+  stamp.className=active?'row online':'row error';
+}
+async function poll() {
+  try {
+    const res=await fetch('events',{cache:'no-store'});
+    if (!res.ok) throw Error();
+    const updated=await res.json();
+    if (updated[0]?.trace_id!==events[0].trace_id || updated.length<events.length) throw Error();
+    if (updated.length>events.length) {
+      const follow=step===events.length && !pointers.size && !timer && !reading && roster.hidden && !body.classList.contains('searching');
+      for(let i=events.length;i<updated.length;i++) events.push(updated[i]);
+      if (follow) go(events.length);
+      else timeline();
+    }
+    if (events[events.length-1].action==='finish') {
+      $('mode').textContent='Trace';
+      $('mode').className='row';
+      return;
+    }
+    connection(true);
+  } catch { connection(false) }
+  setTimeout(poll,1200);
+}
+$('mode').title=events[0].trace_id+' · '+timeTitle(events[0]);
+screenMode();
+go(step);
+if (current===root && !live && height>view.clientHeight*1.4 && positions.size>5) {
+  mode='overview';
+  size();
+  reveal(root);
+}
+// A permanent node ID in a shared URL opens its evidence in the final state.
+function openLinkedNode() {
+  const id=location.hash.slice(1);
+  const layer=id.match(/^review(?:=(quality|gaps|methodology|process|agents|purpose))?$/);
+  if (layer && reviews.length) {
+    if (step!==events.length) go(events.length);
+    setReview(true);
+    if (layer[1]==='purpose' && purposePanel) {
+      purposePanel.open=true;
+      purposePanel.scrollIntoView?.({block:'start'});
+    }
+    return;
+  }
+  if (/^agent=A[0-9]+$/.test(id)) {
+    const agent=id.slice(6);
+    if (!work.has(agent)) go(events.length);
+    focusAgent(agent);
+    return;
+  }
+  if (!id || !events.some(e=>e.node?.id===id)) return;
+  activeAgent=requestedAgent='';
+  if (!nodes.has(id)) go(events.length);
+  select(id);
+}
+if (typeof window!=='undefined') {
+  openLinkedNode();
+  window.addEventListener('hashchange',openLinkedNode);
+}
+if (live) {connection(true);poll()}
+</script>
+</body>
+</html>

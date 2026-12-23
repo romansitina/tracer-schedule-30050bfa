@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď B · ultra · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa B</a><a href="./#review">Posudek B</a></span></nav>
+<main><p class="label" lang="cs">Odpověď B · ultra</p>
+<h1>Code review — dbader/schedule</h1>
+<p>Reviewed commit <code>82a43db1b938d8fdf60103bd41f329e06c8d3651</code>. I reproduced <strong>16 issues</strong>, including four high-priority failures that can freeze scheduling or execute jobs unexpectedly.</p>
+<p>The existing test suite passed all 81 tests on Python 3.12 with <code>pytz</code>. On Python 3.9 without <code>pytz</code>, 40 passed and 41 were skipped.</p>
+<p><a href="./#R1.V6">Full investigation report and executable reproduction script</a> — the script is in <code>R1.V6</code>.</p>
+<p>All implementation line numbers below refer to <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py">schedule/__init__.py</a>.</p>
+<h2>High-priority findings</h2>
+<h3 id="finding-1">1. Zero intervals freeze the scheduler</h3>
+<p><strong>Lines 709–734</strong></p>
+<p>The scheduling loop adds the interval repeatedly until <code>next_run</code> is in the future. A zero interval makes no progress. Negative intervals move backward.</p>
+<pre><code class="language-python">import schedule
+
+schedule.every(0).seconds.do(print)
+</code></pre>
+<p>Registration never returns. I verified this with a bounded timeout that interrupted execution at line 733.</p>
+<p>The randomized variant is particularly problematic. <code>every(0).to(1).seconds</code> can register successfully and subsequently freeze <code>run_pending()</code> when it draws zero.</p>
+<p><strong>Recommendation:</strong> Reject nonpositive intervals before calculating the next execution.</p>
+<h3 id="finding-2">2. Daily jobs execute repeatedly during daylight-saving rollback</h3>
+<p><strong>Lines 672, 742–746</strong></p>
+<p>The scheduler converts the execution instant into a naive local datetime. During a clock rollback, two distinct instants can have the same local time.</p>
+<p>With the host timezone set to Berlin, register the following at 01:59 on October 29, 2023.</p>
+<pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(callback)
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Local polling time</th>
+<th align="right">Expected cumulative calls</th>
+<th align="right">Actual</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>02:30, first occurrence</td>
+<td align="right">0</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>02:31, first occurrence</td>
+<td align="right">0</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>02:30, second occurrence</td>
+<td align="right">1</td>
+<td align="right">3</td>
+</tr>
+</tbody></table>
+</div>
+<p>The job can execute on every poll during part of the repeated hour. I independently confirmed this using UTC timestamps.</p>
+<p>The scheduler needs to preserve an unambiguous execution instant for timezone-aware jobs.</p>
+<h3 id="finding-3">3. Spring daylight-saving changes cause duplicate executions the following day</h3>
+<p><strong>Lines 726–737, 765–769, 802–817</strong></p>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/timezones.rst#L41-L45">The timezone documentation</a> promises that a nonexistent 02:30 execution moves to 03:30 and returns to 02:30 the following day.</p>
+<pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(callback)
+</code></pre>
+<p>I reproduced the following sequence in Berlin.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Execution time</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>March 26, 2023</td>
+<td>03:30</td>
+<td>Correct</td>
+</tr>
+<tr>
+<td>March 27, 2023</td>
+<td>01:30</td>
+<td>Unexpected</td>
+</tr>
+<tr>
+<td>March 27, 2023</td>
+<td>02:30</td>
+<td>Correct</td>
+</tr>
+</tbody></table>
+</div>
+<p>The offset correction changes the time before advancing the date, producing an incorrect next execution.</p>
+<p>The existing test at <code>test_schedule.py:647–664</code> skips the actual execution at 03:30, which hides this defect.</p>
+<h3 id="finding-4">4. Cancelled jobs still execute during the current dispatch</h3>
+<p><strong>Lines 99–101, 118–120</strong></p>
+<p>Both dispatch methods iterate over a snapshot of jobs without checking whether earlier callbacks removed subsequent jobs.</p>
+<pre><code class="language-python">import schedule
+
+s = schedule.Scheduler()
+calls = []
+
+s.every().second.do(s.clear, &quot;remove&quot;)
+s.every().second.do(calls.append, &quot;unexpected&quot;).tag(&quot;remove&quot;)
+
+s.run_all()
+print(calls)
+</code></pre>
+<p><strong>Actual:</strong> <code>[&#39;unexpected&#39;]</code><br><strong>Expected:</strong> <code>[]</code></p>
+<p>I confirmed the same behavior with <code>run_pending()</code>, <code>cancel_job()</code>, and an unfiltered <code>clear()</code>.</p>
+<p>This contradicts the cancellation behavior described in <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L183-L202">docs/examples.rst</a>.</p>
+<h2>Medium-priority findings</h2>
+<h3 id="finding-5">5. <code>idle_seconds()</code> calculates incorrect delays across DST transitions</h3>
+<p><strong>Line 206</strong></p>
+<p>At 01:30 Berlin time on March 26, 2023, schedule a daily job for 01:30 UTC.</p>
+<pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(callback)
+print(schedule.idle_seconds())
+</code></pre>
+<p>The result is <code>7200.0</code>, although the job is due in 3,600 real seconds. The documented sleep loop consequently wakes an hour late.</p>
+<h3 id="finding-6">6. Jobs remain registered when their first execution exceeds their deadline</h3>
+<p><strong>Lines 583–586, 655–663</strong></p>
+<p>At 10:00, register:</p>
+<pre><code class="language-python">schedule.every().hour.until(&quot;10:30&quot;).do(callback)
+</code></pre>
+<p>The scheduler reports an execution at 11:00. Even at 10:31, <code>run_pending()</code> leaves the expired job registered, reporting another 1,740 idle seconds.</p>
+<p>The callback cannot execute successfully. Registration omits the deadline check performed during subsequent rescheduling.</p>
+<h3 id="finding-7">7. A rejected deadline silently cancels an existing job</h3>
+<p><strong>Lines 605–642</strong></p>
+<p>At 10:00, execute:</p>
+<pre><code class="language-python">job = schedule.every().minute.until(&quot;12:00&quot;).do(callback)
+
+try:
+    job.until(&quot;09:00&quot;)
+except schedule.ScheduleValueError:
+    pass
+</code></pre>
+<p>The rejected deadline overwrites <code>cancel_after</code>. At 10:01, the scheduler removes the job without calling it.</p>
+<p>The setter should validate the candidate deadline before modifying the job.</p>
+<h3 id="finding-8">8. A failed <code>.at()</code> call changes the job’s timezone</h3>
+<p><strong>Lines 498–515, 544–559</strong></p>
+<pre><code class="language-python">job = schedule.every().day
+
+try:
+    job.at(&quot;25:00&quot;, &quot;America/New_York&quot;)
+except schedule.ScheduleValueError:
+    pass
+
+job.at(&quot;12:00&quot;).do(callback)
+</code></pre>
+<p>On a UTC host at 10:00 in January, this schedules 17:00 UTC. A fresh builder schedules 12:00 UTC.</p>
+<p>The invalid call stores the timezone before validating the time, and the retry retains it.</p>
+<h3 id="finding-9">9. Reusing a decorator overwrites previously registered callbacks</h3>
+<p><strong>Lines 655–664, 909–913</strong></p>
+<pre><code class="language-python">s = schedule.Scheduler()
+calls = []
+repeat = schedule.repeat(s.every().second)
+
+@repeat
+def first():
+    calls.append(&quot;first&quot;)
+
+@repeat
+def second():
+    calls.append(&quot;second&quot;)
+
+s.run_all()
+print(calls)
+</code></pre>
+<p><strong>Actual:</strong> <code>[&#39;second&#39;, &#39;second&#39;]</code><br><strong>Expected:</strong> <code>[&#39;first&#39;, &#39;second&#39;]</code></p>
+<p>Both registrations reference the same mutable <code>Job</code>. Cancelling it once also leaves a duplicate registration behind.</p>
+<h3 id="finding-10">10. Passing a job to itself by keyword prevents cancellation</h3>
+<p><strong>Lines 157–158, 264–276, 296–297</strong></p>
+<pre><code class="language-python">s = schedule.Scheduler()
+job = s.every().second
+job.do(lambda job: schedule.CancelJob, job=job)
+s.run_all()
+</code></pre>
+<p>This raises <code>RecursionError</code> and leaves the job registered.</p>
+<p>Cancellation eagerly converts the job to a string, recursively formatting the keyword argument containing the job itself. The failure occurs even with debug logging disabled.</p>
+<h3 id="finding-11">11. Randomized intervals bypass weekday restrictions</h3>
+<p><strong>Lines 381–455, 709–734</strong></p>
+<p><code>every(2).monday</code> correctly raises <code>IntervalError</code>, but the following accepts a two-week interval.</p>
+<pre><code class="language-python">schedule.every(1).to(2).monday.at(&quot;09:00&quot;).do(callback)
+</code></pre>
+<p>Forcing consecutive random draws of <code>1</code> and <code>2</code>, I registered the job on Monday, January 1, 2024, and dispatched it a day late on Tuesday, January 2. Its next execution became January 22, <strong>20 days later</strong>, exceeding the configured two-week maximum.</p>
+<h3 id="finding-12">12. <code>None</code> is accepted as a tag but can delete unrelated jobs</h3>
+<p><strong>Lines 130–148, 457–469</strong></p>
+<pre><code class="language-python">s = schedule.Scheduler()
+s.every().hour.do(print).tag(None)
+s.every().hour.do(print).tag(&quot;other&quot;)
+
+s.clear(None)
+print(len(s.jobs))  # 0
+</code></pre>
+<p><code>None</code> passes the hashability check, but filtering treats it as the sentinel for all jobs. The API should reject it as a tag or distinguish it from an omitted filter.</p>
+<h2>Lower-priority findings</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Location</th>
+<th>Reproduction and observed behavior</th>
+</tr>
+</thead>
+<tbody><tr id="finding-13">
+<td>13</td>
+<td>Lines 118–120</td>
+<td><code>run_all(delay_seconds=10)</code> sleeps after the final job, including when only one job exists. The documentation specifies a delay between jobs.</td>
+</tr>
+<tr id="finding-14">
+<td>14</td>
+<td>Line 320</td>
+<td><code>repr(schedule.every())</code> raises <code>TypeError</code> because <code>unit</code> is <code>None</code>. The incomplete-builder test only checks <code>every(10)</code>.</td>
+</tr>
+<tr id="finding-15">
+<td>15</td>
+<td>Lines 375–378, 493–496, 757–765</td>
+<td><code>every().day.at(&quot;09:10:35&quot;).weeks.do(callback)</code> bypasses weekly time validation. At 08:15:12, it schedules 08:15:35 that same day.</td>
+</tr>
+<tr id="finding-16">
+<td>16</td>
+<td>Lines 726–734</td>
+<td>The <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L32-L34">documented five-hour example</a> promises 06:20:30 when registered at 02:00. The implementation produces 07:20:30. A related multi-day test supports the implementation&#39;s interpretation, so this is a documentation discrepancy requiring clarification.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Test coverage assessment</h2>
+<p>The strongest regression-test additions would cover these scenarios.</p>
+<ul>
+<li><strong>Interval validation:</strong> Zero, negative and randomized intervals containing zero, with bounded execution time.</li>
+<li><strong>DST transitions:</strong> Actual <code>run_pending()</code> calls across both occurrences of a repeated hour and through the day following a skipped hour.</li>
+<li><strong>State changes:</strong> Reusing decorators and retrying rejected configuration changes on the same job.</li>
+<li><strong>Cancellation:</strong> Removing a different pending job during callback execution.</li>
+<li><strong>Deadlines:</strong> First executions beyond the deadline, alongside equality and late-dispatch cases.</li>
+<li><strong>Timing:</strong> Mocking <code>time.sleep</code> to verify the exact number of delays.</li>
+</ul>
+<p>I also checked 450 ordinary scheduling combinations across leap days, month ends and year boundaries. Those passed. Documented behavior such as propagating callback exceptions and skipping missed executions was excluded from the findings.</p>
+<p><strong>I recommend addressing findings 1–4 first</strong>, given their potential to stop scheduling entirely or produce unintended repeated side effects.</p>
+<p>The checkout remains unchanged. The investigation trace was validated and closed successfully.</p>
+</main></body></html>

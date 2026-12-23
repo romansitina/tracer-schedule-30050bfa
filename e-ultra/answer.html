@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď E · ultra · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa E</a><a href="./#review">Posudek E</a></span></nav>
+<main><p class="label" lang="cs">Odpověď E · ultra</p>
+<h1>Code review · dbader/schedule</h1>
+<p>I found <strong>20 reproducible functional bugs</strong> in <a href="https://github.com/dbader/schedule/tree/82a43db1b938d8fdf60103bd41f329e06c8d3651"><code>dbader/schedule</code> at commit <code>82a43db</code></a>.</p>
+<p>All 81 existing tests pass. I reproduced these additional failures using Python 3.12.16, <code>pytz</code>, and controlled clocks.</p>
+<p>All line numbers below refer to <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py"><code>schedule/__init__.py</code></a>.</p>
+<h2>High severity</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lines</th>
+<th>Bug and reproduction</th>
+</tr>
+</thead>
+<tbody><tr id="finding-1">
+<td>1</td>
+<td>729–734</td>
+<td><strong>Infinite loop with zero intervals.</strong> <code>every(0).seconds.do(job)</code> hangs because the scheduling loop repeatedly adds zero. A randomized interval containing zero can also freeze <code>run_pending()</code>.</td>
+</tr>
+<tr id="finding-2">
+<td>2</td>
+<td>99–101, 118–119</td>
+<td><strong>Cancelled jobs still execute.</strong> If two jobs are due and the first cancels the second, both <code>run_pending()</code> and <code>run_all()</code> still execute the second from their precomputed lists.</td>
+</tr>
+<tr id="finding-3">
+<td>3</td>
+<td>655–663, 909–911</td>
+<td><strong>Reusing a decorator silently loses callbacks.</strong> Apply <code>dec = repeat(every().day)</code> to two functions. The second function executes twice, and the first never executes. Both registrations reference the same mutable job.</td>
+</tr>
+<tr id="finding-4">
+<td>4</td>
+<td>672, 742–746</td>
+<td><strong>UTC jobs execute prematurely and repeatedly during clock rollback.</strong> In Berlin at the first 02:45 on October 27, 2024, a job scheduled for 01:15 UTC is still 30 minutes away. The scheduler considers it due on every poll.</td>
+</tr>
+<tr id="finding-5">
+<td>5</td>
+<td>726–738, 802–817</td>
+<td><strong>DST gap correction can cause repeated execution.</strong> On Lord Howe Island&#39;s 30-minute clock advance, <code>every().hour.at(&quot;:15&quot;, &quot;Australia/Lord_Howe&quot;)</code> repeatedly schedules itself for an instant already reached. The same correction logic causes Berlin&#39;s daily 02:30 job to run twice the following day.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Scheduling and deadline bugs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lines</th>
+<th>Bug and reproduction</th>
+</tr>
+</thead>
+<tbody><tr id="finding-6">
+<td>6</td>
+<td>717–738, 765–769</td>
+<td><strong>Daily jobs can execute twice during DST rollback.</strong> On a UTC host, schedule Berlin 02:30 on October 27, 2024. Poll at 01:10 and 01:30 UTC. Both polls execute the job, violating the documented once-only behavior.</td>
+</tr>
+<tr id="finding-7">
+<td>7</td>
+<td>736–738, 802–805</td>
+<td><strong>Minute jobs skip an entire hour.</strong> At 00:59:45 UTC on October 27, 2024, <code>every().minute.at(&quot;:00&quot;, &quot;Europe/Berlin&quot;)</code> schedules 02:00 UTC instead of 01:00 UTC.</td>
+</tr>
+<tr id="finding-8">
+<td>8</td>
+<td>198–206</td>
+<td><strong><code>idle_seconds()</code> calculates incorrect sleep durations across DST.</strong> In Berlin at 01:45 on March 31, 2024, a job due 30 real minutes later reports 5,400 seconds instead of 1,800.</td>
+</tr>
+<tr id="finding-9">
+<td>9</td>
+<td>607–608</td>
+<td><strong>Relative deadlines expire prematurely across DST.</strong> Starting at the same Berlin timestamp, <code>.until(timedelta(minutes=30))</code> creates a nonexistent 02:15 deadline. A timezone-aware job due after 20 real minutes gets cancelled.</td>
+</tr>
+<tr id="finding-10">
+<td>10</td>
+<td>657–663</td>
+<td><strong>Jobs with impossible first runs remain registered.</strong> At 10:00, <code>every().day.until(&quot;10:05&quot;).do(job)</code> advertises tomorrow&#39;s run even after today&#39;s deadline passes. This contradicts the cancellation contract at lines 583–586.</td>
+</tr>
+<tr id="finding-11">
+<td>11</td>
+<td>605–641</td>
+<td><strong>Rejected deadlines corrupt existing jobs.</strong> At 10:00, change a job&#39;s deadline from 11:00 to 09:00. The method raises <code>ScheduleValueError</code> but stores 09:00, causing the next poll to cancel the job.</td>
+</tr>
+<tr id="finding-12">
+<td>12</td>
+<td>726–734</td>
+<td><strong>A one-second polling delay can skip an entire scheduled occurrence.</strong> A two-minute job due at 10:02:59 and polled at 10:03:00 gets rescheduled for 10:05:59 instead of 10:04:59. An <code>until(&quot;10:05&quot;)</code> deadline consequently cancels it early.</td>
+</tr>
+<tr id="finding-13">
+<td>13</td>
+<td>381–389, 573, 721–731</td>
+<td><strong>Random intervals bypass weekday restrictions.</strong> <code>every(1).to(2).monday</code> accepts an unsupported multi-week schedule. A two-week draw on Tuesday, January 2, 2024 produces January 22, twenty days later.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Configuration, cancellation and API bugs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lines</th>
+<th>Bug and reproduction</th>
+</tr>
+</thead>
+<tbody><tr id="finding-14">
+<td>14</td>
+<td>498–514</td>
+<td><strong>Failed <code>.at()</code> calls leave behind their timezone.</strong> Catch an exception from <code>j.at(&quot;25:10&quot;, &quot;Asia/Tokyo&quot;)</code>, then call <code>j.at(&quot;12:00&quot;)</code>. On a UTC host, the job runs at 03:00 instead of noon.</td>
+</tr>
+<tr id="finding-15">
+<td>15</td>
+<td>558–559, 667–672</td>
+<td><strong>Changing a registered job&#39;s time leaves its previous execution scheduled.</strong> At 07:00, change an 08:00 daily job to 09:00 using <code>.at(&quot;09:00&quot;)</code>. It executes at both times that day.</td>
+</tr>
+<tr id="finding-16">
+<td>16</td>
+<td>130–148, 457–469</td>
+<td><strong>A valid-looking tag can delete unrelated jobs.</strong> <code>.tag(None)</code> is accepted, but <code>clear(None)</code> deletes every job. <code>get_jobs(None)</code> likewise returns unrelated jobs.</td>
+</tr>
+<tr id="finding-17">
+<td>17</td>
+<td>156–160, 295–297</td>
+<td><strong>Formatting can prevent cancellation.</strong> With <code>j = every().minute</code>, calling <code>j.do(once, job=j)</code> makes cancellation raise <code>RecursionError</code> when <code>once</code> returns <code>CancelJob</code>. Eager logging formats the recursive job before removing it, even with debug logging disabled.</td>
+</tr>
+<tr id="finding-18">
+<td>18</td>
+<td>118–120</td>
+<td><strong><code>run_all()</code> sleeps after the final job.</strong> <code>run_all(delay_seconds=10)</code> with one job unnecessarily waits ten seconds. With two jobs, it waits twenty seconds despite the documented delay being between jobs.</td>
+</tr>
+<tr id="finding-19">
+<td>19</td>
+<td>644, 899</td>
+<td><strong>Callback keyword arguments collide with scheduler parameters.</strong> <code>.do(worker, job_func=5)</code> and <code>@repeat(every().day, job=5)</code> raise duplicate-argument <code>TypeError</code> exceptions even when the callback accepts those keywords.</td>
+</tr>
+<tr id="finding-20">
+<td>20</td>
+<td>320</td>
+<td><strong>Inspecting an incomplete job crashes.</strong> <code>repr(schedule.every())</code> raises <code>TypeError</code> because it slices an unset <code>unit</code>. The existing partial-job representation test only covers an interval of ten.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Recommended priorities</h2>
+<p>I would address <strong>#1–5 first</strong>, followed by the deadline and cancellation failures. These have the greatest potential to freeze applications, execute unintended work, or silently lose scheduled callbacks.</p>
+<p>One qualification applies to #15. The API accepts changes to registered jobs, although the documentation only demonstrates configuring them before registration.</p>
+<p>The checkout remains unchanged. The investigation trace was validated and closed successfully.</p>
+<p><a href="./">View the full investigation report and reproduction evidence</a></p>
+</main></body></html>
