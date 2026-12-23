@@ -1,0 +1,150 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Odpověď C · Kamarád našel chyby · Tracer</title><style>
+:root{color:#162e33;background:#f6f8f6;-webkit-text-size-adjust:100%;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{max-width:900px;margin:0 auto;padding:18px 24px 60px}a{color:#006e62;text-underline-offset:3px}nav{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;gap:12px;padding:4px 0 16px;font-weight:600}nav span{display:flex;gap:18px}main{background:white;border:1px solid #d5e0dc;border-radius:16px;padding:clamp(16px,4vw,36px);overflow-wrap:anywhere}p{margin:12px 0}h1,h2,h3{line-height:1.23;letter-spacing:-.02em}h1{font-size:clamp(26px,4vw,34px);margin-top:8px}h2{font-size:23px;margin-top:30px}h3{font-size:20px;margin-top:26px}hr{border:none;border-top:1px solid #d5e0dc;margin:25px 0}code{font:0.91em ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf5f2;padding:1px 3px;border-radius:4px}pre{padding:16px;background:#153537;color:#f5fbf9;border-radius:9px;font-size:15px;overflow-x:auto;line-height:1.4}pre code{color:inherit;background:none;padding:0;white-space:pre}table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px solid #dde7e3;text-align:left;vertical-align:top;padding:9px 7px}th{background:#e8f6f1}li{margin:5px 0}ul,ol{padding-left:22px}.eyebrow{font-weight:650;font-size:14px;color:#07695e;margin-top:0}a:focus-visible{outline:3px solid #ce8c21;outline-offset:3px}@media(max-width:600px){body{padding:12px 10px 24px}main{padding:13px 14px}nav{font-size:14px;padding:4px 6px 12px}nav span{gap:12px}pre{font-size:14px;padding:12px}table{font-size:13px}th,td{padding:7px 4px}h2{font-size:21px}}
+</style></head><body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa C</a><a href="./#review">Posudek C</a></span></nav><main><p class="eyebrow" lang="cs">Odpověď C · Kamarád našel chyby</p><h1>Code review · dbader/schedule</h1><p>I found <strong>six reproducible bugs</strong> in <code>dbader/schedule</code>, even though all 81 existing tests pass.</p>
+<p>I reviewed commit <code>82a43db</code> and left the checkout unchanged.</p>
+<h2>High severity</h2>
+<h3>1. A zero interval freezes the scheduler</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Source — lines 729–734</a></p>
+<pre><code class="language-python">schedule.every(0).seconds.do(print)
+</code></pre>
+<p>This call never returns. The implementation contains the following loop.</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>When <code>period</code> is zero, <code>next_run</code> never advances. I confirmed the hang with a timed interruption.</p>
+<h3>2. A daily job can execute repeatedly during daylight saving time</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L740-L748">Source — lines 740–748</a></p>
+<pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(job)
+</code></pre>
+<p>On a machine using Berlin local time, when clocks moved backward on October 29, 2023, I observed the following.</p>
+<table>
+<thead>
+<tr>
+<th>Local time</th>
+<th align="right">Total executions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First 02:30:00</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>First 02:30:01</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>First 02:30:02</td>
+<td align="right">3</td>
+</tr>
+<tr>
+<td>Second 02:30:00</td>
+<td align="right">4</td>
+</tr>
+</tbody></table>
+<p>The scheduler discards timezone information when storing the next execution time. It consequently cannot distinguish the two occurrences of 02:30.</p>
+<p>A daily job can execute on every polling cycle during part of the repeated hour.</p>
+<h2>Medium severity</h2>
+<h3>3. Jobs run an hour early after daylight saving starts</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L726-L738">Source — lines 726–738</a></p>
+<pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
+</code></pre>
+<p>I reproduced this across the March 2023 clock change.</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Expected</th>
+<th>Actual</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>March 26</td>
+<td>03:30</td>
+<td>03:30</td>
+</tr>
+<tr>
+<td>March 27</td>
+<td>02:30</td>
+<td>01:30</td>
+</tr>
+</tbody></table>
+<p>This directly contradicts the <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/timezones.rst#L43-L45">documented behavior</a>.</p>
+<p>The existing test misses this because it advances to the following day before calling <code>job.run()</code>.</p>
+<h3>4. A canceled job can still execute</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L101">Source — lines 99–101</a></p>
+<pre><code class="language-python">import schedule
+import time
+
+def cancel_second():
+    schedule.cancel_job(second)
+
+schedule.every().second.do(cancel_second)
+second = schedule.every(2).seconds.do(
+    lambda: print(&quot;Still executed!&quot;)
+)
+
+time.sleep(3)
+schedule.run_pending()
+</code></pre>
+<p>The second job executes despite being successfully removed by the first job.</p>
+<p><code>run_pending()</code> sorts the runnable jobs into a separate list before executing them. Subsequent cancellations do not update that list.</p>
+<h3>5. Jobs with impossible deadlines remain scheduled</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L657-L663">Source — lines 657–663</a></p>
+<p>Imagine registering this job at 10:00.</p>
+<pre><code class="language-python">schedule.every().day.until(&quot;11:00&quot;).do(job)
+</code></pre>
+<p>Its deadline is today at 11:00, but its first execution is tomorrow at 10:00.</p>
+<p>The scheduler still registers it and reports <code>86400</code> idle seconds. The job remains queued until its scheduled execution, despite the documented cancellation rule.</p>
+<h2>Low severity</h2>
+<h3>6. <code>run_all()</code> sleeps unnecessarily after the last job</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">Source — lines 118–120</a></p>
+<pre><code class="language-python">schedule.every().day.do(job)
+schedule.run_all(delay_seconds=10)
+</code></pre>
+<p>Even with only one job, this waits ten seconds after completion.</p>
+<p>The documentation specifies a delay <strong>between</strong> jobs. The implementation sleeps after every job, including the last one.</p>
+<hr>
+<h2>Review summary</h2>
+<table>
+<thead>
+<tr>
+<th>Bug</th>
+<th>Severity</th>
+<th>Reproduced</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Zero-interval infinite loop</td>
+<td>High</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Repeated execution during DST rollback</td>
+<td>High</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Incorrect execution after DST transition</td>
+<td>Medium</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Canceled job still executes</td>
+<td>Medium</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Impossible deadline remains queued</td>
+<td>Medium</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Unnecessary final sleep</td>
+<td>Low</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<p>I&#39;d prioritize the first two because they can freeze an application or cause repeated unintended operations.</p>
+<p>These are six confirmed defects. An exhaustive guarantee that no others exist would require further investigation.</p>
+<p><a href="./">View the validated Tracer investigation report</a></p>
+</main></body></html>

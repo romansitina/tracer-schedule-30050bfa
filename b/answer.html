@@ -1,0 +1,449 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Odpověď B · Předepsaný postup · Tracer</title><style>
+:root{color:#162e33;background:#f6f8f6;-webkit-text-size-adjust:100%;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{max-width:900px;margin:0 auto;padding:18px 24px 60px}a{color:#006e62;text-underline-offset:3px}nav{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;gap:12px;padding:4px 0 16px;font-weight:600}nav span{display:flex;gap:18px}main{background:white;border:1px solid #d5e0dc;border-radius:16px;padding:clamp(16px,4vw,36px);overflow-wrap:anywhere}p{margin:12px 0}h1,h2,h3{line-height:1.23;letter-spacing:-.02em}h1{font-size:clamp(26px,4vw,34px);margin-top:8px}h2{font-size:23px;margin-top:30px}h3{font-size:20px;margin-top:26px}hr{border:none;border-top:1px solid #d5e0dc;margin:25px 0}code{font:0.91em ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf5f2;padding:1px 3px;border-radius:4px}pre{padding:16px;background:#153537;color:#f5fbf9;border-radius:9px;font-size:15px;overflow-x:auto;line-height:1.4}pre code{color:inherit;background:none;padding:0;white-space:pre}table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px solid #dde7e3;text-align:left;vertical-align:top;padding:9px 7px}th{background:#e8f6f1}li{margin:5px 0}ul,ol{padding-left:22px}.eyebrow{font-weight:650;font-size:14px;color:#07695e;margin-top:0}a:focus-visible{outline:3px solid #ce8c21;outline-offset:3px}@media(max-width:600px){body{padding:12px 10px 24px}main{padding:13px 14px}nav{font-size:14px;padding:4px 6px 12px}nav span{gap:12px}pre{font-size:14px;padding:12px}table{font-size:13px}th,td{padding:7px 4px}h2{font-size:21px}}
+</style></head><body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa B</a><a href="./#review">Posudek B</a></span></nav><main><p class="eyebrow" lang="cs">Odpověď B · Předepsaný postup</p><h1>Functional code review — <code>dbader/schedule</code></h1>
+<p>Reviewed commit <code>82a43db1b938d8fdf60103bd41f329e06c8d3651</code> using the current source, documentation and tests.</p>
+<p><strong>All 81 existing tests passed</strong> under Python 3.12.16 with <code>pytz</code> installed. I nevertheless reproduced <strong>12 functional issues</strong>, including scheduling hangs, duplicate executions and incorrect daylight saving time calculations.</p>
+<p>The checkout remains unchanged.</p>
+<h2>Findings summary</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Severity</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>High</td>
+<td>Zero and negative intervals hang job registration</td>
+</tr>
+<tr>
+<td>2</td>
+<td>High</td>
+<td>DST fallback causes early and repeated executions</td>
+</tr>
+<tr>
+<td>3</td>
+<td>High</td>
+<td>DST spring transition corrupts the following day&#39;s schedule</td>
+</tr>
+<tr>
+<td>4</td>
+<td>High</td>
+<td>Cancelled jobs still execute during the current batch</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Medium</td>
+<td><code>idle_seconds</code> returns incorrect durations across DST</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Medium</td>
+<td>Rejected deadlines corrupt existing jobs</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Medium</td>
+<td>Invalid <code>.at()</code> calls silently change the timezone</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Medium</td>
+<td>Repeated <code>.do()</code> calls duplicate registrations</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Medium</td>
+<td>Jobs whose first execution exceeds their deadline remain scheduled</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Medium</td>
+<td>Debug formatting can prevent job cancellation</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Low</td>
+<td><code>run_all()</code> sleeps after the final job</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Low</td>
+<td>Documented multi-hour scheduling example produces a different result</td>
+</tr>
+</tbody></table>
+<p>The reproductions below use the repository&#39;s own <code>mock_datetime</code> helper where a controlled clock is needed. From the workspace, run Python with <code>PYTHONPATH=repo</code> and use these imports.</p>
+<pre><code class="language-python">import schedule
+from test_schedule import mock_datetime
+from unittest.mock import patch
+from datetime import datetime, timedelta, timezone
+</code></pre>
+<p>The test helper defaults to Berlin local time.</p>
+<hr>
+<h2>High severity</h2>
+<h3>1. Zero and negative intervals hang job registration</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:709–734</code></p>
+<p>There is no validation that the scheduling interval is positive.</p>
+<pre><code class="language-python">schedule.every(0).seconds.do(print)
+</code></pre>
+<p>This call never completes. The same problem occurs with negative intervals.</p>
+<pre><code class="language-python">schedule.every(-1).seconds.do(print)
+</code></pre>
+<p>I verified both in isolated subprocesses with a timeout. Both exceeded the timeout.</p>
+<p>The scheduling loop is responsible.</p>
+<pre><code class="language-python">while next_run &lt;= now:
+    next_run += period
+</code></pre>
+<p>A zero period never advances the timestamp. A negative period moves it farther into the past.</p>
+<p>Randomized schedules can also encounter this condition when their selected interval is zero.</p>
+<p><strong>Recommendation:</strong> Reject nonpositive intervals before calculating the next execution time, including randomized interval bounds.</p>
+<h3>2. DST fallback causes early and repeated executions</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:667–672, 740–748</code></p>
+<p>The scheduler converts timezone-aware execution times into naive local datetimes. During the autumn clock change, two distinct instants can have the same local wall-clock representation.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+hits = []
+
+with mock_datetime(2023, 10, 29, 1, 50):
+    job = s.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(
+        lambda: hits.append(&quot;ran&quot;)
+    )
+
+with mock_datetime(2023, 10, 29, 2, 30, fold=0):
+    s.run_pending()
+    s.run_pending()
+
+with mock_datetime(2023, 10, 29, 2, 30, fold=1):
+    s.run_pending()
+
+print(len(hits))
+</code></pre>
+<p><strong>Expected:</strong> <code>1</code><br><strong>Actual:</strong> <code>3</code></p>
+<p>The callback ran twice at 00:30 UTC and once at its intended execution time of 01:30 UTC.</p>
+<p>During the first occurrence of 02:30 Berlin time, rescheduling calculates the second occurrence. The naive comparison immediately considers that future execution due again.</p>
+<p>Repeated polling can consequently execute the callback many times.</p>
+<p>This contradicts the timezone guarantees in <code>docs/timezones.rst:36–55</code>.</p>
+<p><strong>Recommendation:</strong> Retain an unambiguous execution instant internally for timezone-aware jobs and use it for due-time comparisons.</p>
+<h3>3. Spring DST transition corrupts the following day&#39;s schedule</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:726–738, 750–817</code></p>
+<p>The documentation explicitly describes a Berlin job scheduled for 02:30 running at 03:30 during the spring transition and returning to 02:30 the following day.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+
+with mock_datetime(2023, 3, 26, 1, 30):
+    job = s.every().day.at(
+        &quot;02:30&quot;, &quot;Europe/Berlin&quot;
+    ).do(lambda: None)
+    print(job.next_run)
+
+with mock_datetime(2023, 3, 26, 3, 30):
+    s.run_pending()
+    print(job.next_run)
+</code></pre>
+<p>Observed output:</p>
+<pre><code class="language-text">2023-03-26 03:30:00
+2023-03-27 01:30:00
+</code></pre>
+<p>The following execution is <strong>one hour early</strong>.</p>
+<p>The implementation adjusts the nonexistent time on the transition date before advancing to the next date. That adjustment incorrectly carries into the following day&#39;s calculation.</p>
+<p>An existing regression test almost catches this. <code>test_schedule.py:647–665</code> advances the clock to the following day before calling <code>job.run()</code>, skipping the actual transition-day rescheduling operation.</p>
+<p><strong>Recommendation:</strong> Determine the target calendar date before resolving the requested wall-clock time and its UTC offset.</p>
+<h3>4. Cancelled jobs still execute during the current batch</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:99–101, 118–120</code></p>
+<p>Both <code>run_pending()</code> and <code>run_all()</code> iterate over snapshots of jobs. Removing a job during another callback leaves it in the snapshot.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+hits = []
+
+with mock_datetime(2024, 1, 1, 12, 0):
+    s.every().second.do(s.clear, &quot;disabled&quot;)
+    s.every(2).seconds.do(
+        lambda: hits.append(&quot;ran&quot;)
+    ).tag(&quot;disabled&quot;)
+
+with mock_datetime(2024, 1, 1, 12, 2):
+    s.run_pending()
+
+print(hits)
+</code></pre>
+<p><strong>Expected:</strong> <code>[]</code><br><strong>Actual:</strong> <code>[&#39;ran&#39;]</code></p>
+<p>The first callback removes the tagged job. The scheduler subsequently executes that removed job anyway.</p>
+<p>A simpler reproduction works with <code>run_all()</code>.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+s.every().second.do(s.clear)
+s.every().second.do(print, &quot;Still executed&quot;)
+s.run_all()
+</code></pre>
+<p>This prints <code>Still executed</code> despite the preceding <code>clear()</code>.</p>
+<p>The documented behavior in <code>docs/examples.rst:202</code> says clearing tagged jobs prevents them from running again.</p>
+<p><strong>Recommendation:</strong> Check that a snapshot entry is still registered immediately before dispatching it.</p>
+<hr>
+<h2>Medium severity</h2>
+<h3>5. <code>idle_seconds</code> returns incorrect durations across DST</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:197–206</code></p>
+<p>The implementation subtracts naive local datetimes when calculating the remaining sleep duration.</p>
+<pre><code class="language-python">with mock_datetime(2023, 3, 26, 1, 50):
+    s = schedule.Scheduler()
+    job = s.every().day.at(&quot;01:10&quot;, &quot;UTC&quot;).do(print)
+
+    print(job.next_run)
+    print(s.idle_seconds)
+</code></pre>
+<p>Observed output:</p>
+<pre><code class="language-text">2023-03-26 03:10:00
+4800.0
+</code></pre>
+<p>Only 20 real minutes remain until execution because Berlin skips an hour.</p>
+<table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th align="right">Seconds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Expected</td>
+<td align="right">1,200</td>
+</tr>
+<tr>
+<td>Actual</td>
+<td align="right">4,800</td>
+</tr>
+<tr>
+<td>Excess sleep</td>
+<td align="right">3,600</td>
+</tr>
+</tbody></table>
+<p>Applications following the <code>idle_seconds()</code> sleep example in <code>docs/examples.rst</code> can wake up an hour late.</p>
+<p><strong>Recommendation:</strong> Calculate elapsed time between absolute instants for timezone-aware jobs.</p>
+<h3>6. Rejected deadlines corrupt existing jobs</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:605–642</code></p>
+<p>The <code>.until()</code> method assigns <code>self.cancel_after</code> before validating the deadline.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+hits = []
+
+with mock_datetime(2024, 1, 1, 12, 0):
+    job = s.every().second.do(
+        lambda: hits.append(&quot;ran&quot;)
+    )
+
+    try:
+        job.until(&quot;11:00&quot;)
+    except schedule.ScheduleValueError:
+        pass
+
+    print(job.cancel_after)
+
+with mock_datetime(2024, 1, 1, 12, 2):
+    s.run_pending()
+
+print(hits, len(s.jobs))
+</code></pre>
+<p>Observed output:</p>
+<pre><code class="language-text">2024-01-01 11:00:00
+[] 0
+</code></pre>
+<p>Although the invalid configuration raised an exception, it silently changed the existing job and caused its cancellation.</p>
+<p>There is a second failure mode involving timezone-aware deadlines.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+job = s.every().second.do(print)
+
+try:
+    job.until(datetime.now(timezone.utc) + timedelta(hours=1))
+except TypeError:
+    pass
+
+s.run_all()
+</code></pre>
+<p>Both configuration and subsequent execution raise:</p>
+<pre><code class="language-text">TypeError: can&#39;t compare offset-naive and offset-aware datetimes
+</code></pre>
+<p>The rejected value remains attached to the job.</p>
+<p><strong>Recommendation:</strong> Parse and validate the candidate deadline in a local variable, committing it only after successful validation. Explicitly handle timezone-aware deadline inputs.</p>
+<h3>7. Invalid <code>.at()</code> calls silently change the timezone</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:498–515</code></p>
+<p>Timezone assignment occurs before time-string validation.</p>
+<pre><code class="language-python">with mock_datetime(2024, 1, 1, 12, 0):
+    s = schedule.Scheduler()
+    job = s.every().day.at(&quot;14:00&quot;).do(lambda: None)
+
+    try:
+        job.at(&quot;bad&quot;, &quot;America/New_York&quot;)
+    except schedule.ScheduleValueError:
+        pass
+
+    job.run()
+    print(job.next_run)
+</code></pre>
+<p><strong>Expected:</strong> <code>2024-01-01 14:00:00</code><br><strong>Actual:</strong> <code>2024-01-01 20:00:00</code></p>
+<p>The invalid call preserves the old clock time while applying the new timezone.</p>
+<p>I also verified that calling <code>.at()</code> without a timezone after previously setting one retains the old timezone.</p>
+<p><strong>Recommendation:</strong> Validate the complete time and timezone configuration before modifying either field.</p>
+<h3>8. Repeated <code>.do()</code> calls duplicate registrations</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:655–664</code></p>
+<p>Calling <code>.do()</code> on an already registered job replaces its callback and appends the same mutable object to the scheduler again.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+
+job = s.every().minute.do(print, &quot;first&quot;)
+job.do(print, &quot;second&quot;)
+
+print(s.jobs[0] is s.jobs[1])
+s.run_all()
+
+s.cancel_job(job)
+print(len(s.jobs))
+</code></pre>
+<p>Observed output:</p>
+<pre><code class="language-text">True
+second
+second
+1
+</code></pre>
+<p>This causes three related problems.</p>
+<ul>
+<li>The original callback disappears.</li>
+<li>The replacement callback executes twice.</li>
+<li>Cancelling the job leaves another registration active.</li>
+</ul>
+<p>The API does not explicitly define repeated <code>.do()</code> semantics, but duplicate references with shared mutable scheduling state are particularly problematic.</p>
+<p><strong>Recommendation:</strong> Reject repeated registration or replace the existing registration without appending another reference.</p>
+<h3>9. Jobs whose first execution exceeds their deadline remain scheduled</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:583–586, 655–664, 686–697</code></p>
+<p>The <code>.until()</code> documentation states that a job is cancelled whenever its calculated next execution exceeds its deadline. The initial calculation in <code>.do()</code> omits this check.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+
+with mock_datetime(2024, 1, 1, 12, 0):
+    s.every().day.until(&quot;12:01&quot;).do(print)
+    print(s.next_run, s.idle_seconds)
+
+with mock_datetime(2024, 1, 1, 12, 2):
+    s.run_pending()
+    print(len(s.jobs))
+</code></pre>
+<p>Observed output:</p>
+<pre><code class="language-text">2024-01-02 12:00:00 86400.0
+1
+</code></pre>
+<p>The job has no valid scheduled execution, yet it remains registered after its deadline and influences <code>next_run</code> and <code>idle_seconds</code>.</p>
+<p>The existing deadline tests cover expiration during execution and after rescheduling, missing this initial-registration case.</p>
+<p><strong>Recommendation:</strong> Apply deadline validation when calculating the first execution as well.</p>
+<h3>10. Debug formatting can prevent job cancellation</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:156–160, 264–276</code></p>
+<p><code>cancel_job()</code> eagerly evaluates <code>str(job)</code> before removing the job, even when debug logging is disabled. Formatting includes the callback arguments.</p>
+<p>On Python 3.12 with its default integer conversion limit:</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+
+s.every().second.do(
+    lambda value: schedule.CancelJob,
+    10**5000,
+)
+
+s.run_all()
+</code></pre>
+<p>This raises:</p>
+<pre><code class="language-text">ValueError: Exceeds the limit (4300 digits)
+for integer string conversion
+</code></pre>
+<p>The job remains registered.</p>
+<p>The same underlying problem applies to callback arguments whose string representation raises an exception.</p>
+<p>The <code>ValueError</code> handler also mistakenly treats formatting failures as failed list removal, then attempts the same formatting again.</p>
+<p><strong>Recommendation:</strong> Use deferred logging arguments and narrow the exception handler to the actual removal operation.</p>
+<hr>
+<h2>Low severity</h2>
+<h3>11. <code>run_all()</code> sleeps after the final job</h3>
+<p><strong>Location:</strong> <code>schedule/__init__.py:103–120</code></p>
+<p>The documentation describes a delay between executions.</p>
+<pre><code class="language-python">s = schedule.Scheduler()
+s.every().minute.do(lambda: None)
+
+with patch(&quot;schedule.time.sleep&quot;) as sleep:
+    s.run_all(delay_seconds=10)
+    print(sleep.call_args_list)
+</code></pre>
+<p><strong>Expected:</strong> <code>[]</code><br><strong>Actual:</strong> <code>[call(10)]</code></p>
+<p>A single job incurs a ten-second delay despite having no subsequent job. With multiple jobs, the method sleeps once too many.</p>
+<p><strong>Recommendation:</strong> Sleep only between consecutive executions.</p>
+<h3>12. Documented multi-hour scheduling example produces a different result</h3>
+<p><strong>Location:</strong> <code>docs/examples.rst:32–34</code>, <code>schedule/__init__.py:726–734</code></p>
+<p>The documentation states that scheduling every fifth hour at <code>20:30</code>, starting at 02:00, produces a first execution at 06:20:30.</p>
+<pre><code class="language-python">with mock_datetime(2024, 1, 1, 2, 0):
+    job = schedule.Scheduler().every(5).hours.at(
+        &quot;20:30&quot;
+    ).do(print)
+
+    print(job.next_run)
+</code></pre>
+<p><strong>Documented:</strong> <code>2024-01-01 06:20:30</code><br><strong>Actual:</strong> <code>2024-01-01 07:20:30</code></p>
+<p>The implementation adds five hours after aligning the minutes and seconds.</p>
+<p>This is likely a documentation error given the existing multi-day interval tests. The intended first-run convention should be made explicit and tested consistently.</p>
+<hr>
+<h2>Additional input-validation defect</h2>
+<p><strong>Location:</strong> <code>schedule/__init__.py:709–712</code></p>
+<pre><code class="language-python">schedule.every(5).to(3).minutes.do(print)
+</code></pre>
+<p>The scheduler correctly rejects the reversed range, but reports:</p>
+<pre><code class="language-text">ScheduleError: `latest` is greater than `interval`
+</code></pre>
+<p>The condition is the opposite. Here <code>latest</code> is <strong>less than</strong> <code>interval</code>.</p>
+<p>The invalid-hour error at lines 547–549 also contains an unformatted <code>{}</code> placeholder.</p>
+<h2>Test coverage assessment</h2>
+<p>The existing suite covers many individual scheduling features, including timezone conversion, random intervals, tagging, deadlines and decorators. The largest gaps appear when these features interact or when an existing job changes state.</p>
+<table>
+<thead>
+<tr>
+<th>Coverage gap</th>
+<th>Recommended regression test</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Interval validation</td>
+<td>Zero, negative and randomized zero intervals</td>
+</tr>
+<tr>
+<td>DST fallback</td>
+<td>Poll repeatedly during both occurrences of a repeated hour</td>
+</tr>
+<tr>
+<td>DST spring transition</td>
+<td>Execute at the shifted time and verify the following day</td>
+</tr>
+<tr>
+<td>Cancellation</td>
+<td>One callback cancels or clears another due callback</td>
+</tr>
+<tr>
+<td>Deadline validation</td>
+<td>Verify failed configuration preserves existing state</td>
+</tr>
+<tr>
+<td>Registration</td>
+<td>Call <code>.do()</code> twice and then cancel</td>
+</tr>
+<tr>
+<td>Timezone configuration</td>
+<td>Reject invalid <code>.at()</code> without changing the existing timezone</td>
+</tr>
+<tr>
+<td>First execution</td>
+<td>Deadline earlier than the first scheduled run</td>
+</tr>
+<tr>
+<td>Delay behavior</td>
+<td>Assert sleep counts for zero, one and several jobs</td>
+</tr>
+<tr>
+<td>Logging</td>
+<td>Cancel jobs containing arguments that cannot be formatted</td>
+</tr>
+</tbody></table>
+<p>I also confirmed that ordinary callback exceptions propagate as documented. I excluded that behavior from the bug findings.</p>
+<h2>Recommended priority</h2>
+<ol>
+<li><strong>Prevent registration hangs</strong> by validating intervals.</li>
+<li><strong>Correct DST scheduling and comparisons</strong> to prevent duplicate, early and late executions.</li>
+<li><strong>Respect cancellation during dispatch</strong> to avoid executing removed jobs.</li>
+<li><strong>Make configuration updates atomic</strong> so rejected inputs cannot corrupt registered jobs.</li>
+<li>Address registration lifecycle, deadline handling, logging and documentation inconsistencies.</li>
+</ol>
+<p>The most consequential findings are the DST fallback duplication and nonpositive interval hang. Both can disrupt an otherwise functioning scheduler without an obvious recovery path.</p>
+<p><a href="./">Open the validated investigation trace</a></p>
+</main></body></html>

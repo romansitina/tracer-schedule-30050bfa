@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Odpověď A · Volné zadání · Tracer</title><style>
+:root{color:#162e33;background:#f6f8f6;-webkit-text-size-adjust:100%;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}body{max-width:900px;margin:0 auto;padding:18px 24px 60px}a{color:#006e62;text-underline-offset:3px}nav{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;gap:12px;padding:4px 0 16px;font-weight:600}nav span{display:flex;gap:18px}main{background:white;border:1px solid #d5e0dc;border-radius:16px;padding:clamp(16px,4vw,36px);overflow-wrap:anywhere}p{margin:12px 0}h1,h2,h3{line-height:1.23;letter-spacing:-.02em}h1{font-size:clamp(26px,4vw,34px);margin-top:8px}h2{font-size:23px;margin-top:30px}h3{font-size:20px;margin-top:26px}hr{border:none;border-top:1px solid #d5e0dc;margin:25px 0}code{font:0.91em ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf5f2;padding:1px 3px;border-radius:4px}pre{padding:16px;background:#153537;color:#f5fbf9;border-radius:9px;font-size:15px;overflow-x:auto;line-height:1.4}pre code{color:inherit;background:none;padding:0;white-space:pre}table{width:100%;border-collapse:collapse;font-size:15px}th,td{border-bottom:1px solid #dde7e3;text-align:left;vertical-align:top;padding:9px 7px}th{background:#e8f6f1}li{margin:5px 0}ul,ol{padding-left:22px}.eyebrow{font-weight:650;font-size:14px;color:#07695e;margin-top:0}a:focus-visible{outline:3px solid #ce8c21;outline-offset:3px}@media(max-width:600px){body{padding:12px 10px 24px}main{padding:13px 14px}nav{font-size:14px;padding:4px 6px 12px}nav span{gap:12px}pre{font-size:14px;padding:12px}table{font-size:13px}th,td{padding:7px 4px}h2{font-size:21px}}
+</style></head><body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="./">Mapa A</a><a href="./#review">Posudek A</a></span></nav><main><p class="eyebrow" lang="cs">Odpověď A · Volné zadání</p><h1>Code review — dbader/schedule</h1>
+<p>Reviewed commit <code>82a43db</code>. <strong>Found six reproducible functional bugs.</strong> All 81 existing tests passed.</p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Bug</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>High</td>
+<td>Zero interval causes an infinite loop</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729-L734">Lines 729–734</a></td>
+</tr>
+<tr>
+<td>High</td>
+<td>Jobs execute repeatedly during daylight-saving fallback</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L742-L748">Lines 742–748</a></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Cancelled jobs can still execute</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99-L120">Lines 99–120</a></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Spring daylight-saving transition shifts the following day&#39;s execution</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L802-L817">Lines 802–817</a></td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Jobs remain registered when their first execution exceeds their deadline</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655-L664">Lines 655–664</a></td>
+</tr>
+<tr>
+<td>Low</td>
+<td><code>run_all()</code> sleeps after the final job</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118-L120">Lines 118–120</a></td>
+</tr>
+</tbody></table>
+<h3>1. Zero interval hangs the application</h3>
+<pre><code class="language-python">schedule.every(0).seconds.do(print)
+</code></pre>
+<p>Registration never returns. <code>_schedule_next_run()</code> repeatedly adds a zero-duration period while waiting for <code>next_run</code> to exceed the current time. Negative intervals also move in the wrong direction.</p>
+<p><strong>Recommendation:</strong> Reject nonpositive intervals before calculating the next execution.</p>
+<h3>2. Daylight-saving fallback causes repeated execution</h3>
+<p>On a machine using Berlin local time, schedule this job before the October 29, 2023 clock change.</p>
+<pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(job)
+</code></pre>
+<p>At the first occurrence of 02:30 Berlin time, the actual UTC time is 00:30. The job executes an hour early. Calling <code>run_pending()</code> again immediately executes it again.</p>
+<p>Converting the next execution to a naive local datetime loses the distinction between the two occurrences of 02:30.</p>
+<p><strong>Recommendation:</strong> Preserve an unambiguous execution timestamp internally for timezone-aware jobs.</p>
+<h3>3. Cancelled jobs still execute during dispatch</h3>
+<pre><code class="language-python">import schedule
+
+s = schedule.Scheduler()
+
+def cancel_second():
+    s.cancel_job(second)
+
+s.every().second.do(cancel_second)
+second = s.every(2).seconds.do(print, &quot;Unexpected execution&quot;)
+
+s.run_all()
+</code></pre>
+<p>Despite cancellation, this prints <code>Unexpected execution</code>. The same problem occurs with <code>run_pending()</code> when both jobs are due.</p>
+<p>Both methods snapshot their execution lists before invoking callbacks. Subsequent cancellations leave those snapshots unchanged.</p>
+<p><strong>Recommendation:</strong> Check that each job remains registered before executing it.</p>
+<h3>4. Spring DST adjustment persists into the following day</h3>
+<pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
+</code></pre>
+<p>Using the repository&#39;s mocked clock, I reproduced the following behavior.</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Expected execution</th>
+<th>Actual execution</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>March 26, 2023</td>
+<td>03:30</td>
+<td>03:30</td>
+</tr>
+<tr>
+<td>March 27, 2023</td>
+<td>02:30</td>
+<td><strong>01:30</strong></td>
+</tr>
+</tbody></table>
+<p>The DST correction alters the time used to calculate the next recurrence.</p>
+<p>The <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/test_schedule.py#L647-L665">existing regression test</a> misses this because it invokes <code>job.run()</code> the following day instead of at the shifted execution time.</p>
+<p><strong>Recommendation:</strong> Recalculate the next day&#39;s execution from the originally requested wall-clock time.</p>
+<h3>5. Jobs with unreachable deadlines remain scheduled</h3>
+<p>At 12:00, register this job.</p>
+<pre><code class="language-python">schedule.every().week.until(&quot;12:01&quot;).do(job)
+</code></pre>
+<p>After calling <code>run_pending()</code> at 12:02, the expired job remains registered and <code>next_run()</code> reports an execution one week away.</p>
+<p>The initial scheduling path skips the deadline check performed during subsequent executions. This contradicts the cancellation behavior documented in <code>until()</code>.</p>
+<p><strong>Recommendation:</strong> Check the initial execution against the deadline before registering the job.</p>
+<h3>6. <code>run_all()</code> adds an unnecessary final delay</h3>
+<pre><code class="language-python">schedule.every().hour.do(job)
+schedule.run_all(delay_seconds=10)
+</code></pre>
+<p>With just one job, the method waits ten seconds after completion. The documented behavior specifies a delay <strong>between</strong> jobs.</p>
+<p>For <code>N</code> jobs, the implementation performs <code>N</code> sleeps instead of <code>N - 1</code>.</p>
+<p><strong>Recommendation:</strong> Apply the delay only when another job remains.</p>
+<hr>
+<p><strong>Verification:</strong> All six findings were reproduced using isolated Python probes. The checkout remains unchanged.</p>
+<p><a href="./">View the validated Tracer investigation report</a></p>
+</main></body></html>
