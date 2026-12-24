@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď J · medium · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+.related{display:none}
+:target .related{display:block;color:#554220;margin-top:8px;font-size:13px;font-weight:500;line-height:1.55}
+.related a{display:inline-block;padding:6px;color:#045950;font-weight:700}
+@media(max-width:600px){
+  .scroll:has([id^="finding-"]) table,.scroll:has([id^="finding-"]) tbody{display:block}
+  .scroll:has([id^="finding-"]) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .scroll:has([id^="finding-"]) tbody tr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;border-bottom:1px solid #d5e0dc;padding:10px 6px}
+  .scroll:has([id^="finding-"]) tr:target{background:#ffefb7}
+  .scroll:has([id^="finding-"]) tbody td{border:0;padding:0;min-width:0;overflow-wrap:anywhere;font-size:13px}
+  .scroll:has([id^="finding-"]) tbody td:first-child{font-weight:730}
+  .scroll:has([id^="finding-"]) tbody td:last-child{flex-basis:100%;font-size:15px}
+}
+
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa J</a><a href="./#review">Posudek J</a></span></nav>
+<main><p class="label" lang="cs">Odpověď J · medium</p>
+<h1>Code review — dbader/schedule</h1>
+<p><strong>Nine functional defects identified, including three high-priority failures.</strong> All 81 existing tests passed, but additional boundary tests reproduced failures involving scheduler hangs, duplicate executions, and incorrect cancellation.</p>
+<p>Three subagents reviewed separate branches in parallel. A fourth independent subagent assessed coverage gaps and performed a second pass.</p>
+<h2>Findings</h2>
+<p>All source references below point to <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py">schedule/__init__.py</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Finding</th>
+<th>Lines</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>High</td>
+<td>Nonpositive intervals can hang the scheduler</td>
+<td>709–734</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Autumn clock rollback causes repeated executions</td>
+<td>672, 744–746</td>
+</tr>
+<tr>
+<td>High</td>
+<td>Spring clock change causes duplicate daily executions</td>
+<td>727–738, 809–816</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td><code>idle_seconds()</code> miscalculates elapsed time across DST</td>
+<td>198–206</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Rejected <code>.at()</code> updates change existing jobs</td>
+<td>498–558</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Rejected <code>.until()</code> updates cancel existing jobs</td>
+<td>605–641</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Jobs remain registered beyond their possible deadline</td>
+<td>657–663</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>Self-referencing job arguments break cancellation</td>
+<td>157–158, 296–297</td>
+</tr>
+<tr>
+<td>Low</td>
+<td><code>run_all()</code> sleeps after the final job</td>
+<td>118–120</td>
+</tr>
+</tbody></table>
+</div>
+<h3 id="finding-1">1. Nonpositive intervals can hang the scheduler</h3>
+<p><strong>High — lines 709–734</strong></p>
+<pre><code class="language-python">schedule.every(0).seconds.do(lambda: None)
+</code></pre>
+<p>Registration never returns. The scheduling loop repeatedly adds a zero-duration period while waiting for the next execution time to advance.</p>
+<p>A randomized interval can also introduce this failure after successful registration.</p>
+<pre><code class="language-python">schedule.every(0).to(1).seconds.do(job)
+</code></pre>
+<p>Forcing successive random values of <code>1</code> and <code>0</code> reproduced a stalled dispatcher that prevented subsequent jobs from executing.</p>
+<p><strong>Recommendation:</strong> Reject nonpositive intervals before calculating the next execution.</p>
+<h3 id="finding-2">2. Autumn clock rollback causes repeated executions</h3>
+<p><strong>High — lines 672, 744–746</strong></p>
+<p>Timezone-aware execution times are converted into naive local datetimes, losing the distinction between repeated wall-clock times.</p>
+<p>On a Berlin host, October 29, 2023:</p>
+<pre><code class="language-python">schedule.every().day.at(&quot;01:30&quot;, &quot;UTC&quot;).do(job)
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Local polling time</th>
+<th align="right">Expected cumulative calls</th>
+<th align="right">Actual</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>02:30, first occurrence</td>
+<td align="right">0</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>02:31, first occurrence</td>
+<td align="right">0</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>02:32, first occurrence</td>
+<td align="right">0</td>
+<td align="right">3</td>
+</tr>
+</tbody></table>
+</div>
+<p>The job can execute on <strong>every scheduler poll</strong> before its intended execution time.</p>
+<p id="finding-delayed">A separate test on a UTC host also reproduced duplicate Berlin-time callbacks when polling was delayed beyond the clock transition.</p>
+<p><strong>Recommendation:</strong> Preserve an unambiguous execution instant internally and use it for comparison, ordering, and dispatch.</p>
+<h3 id="finding-3">3. Spring clock change causes duplicate daily executions</h3>
+<p><strong>High — lines 727–738, 809–816</strong></p>
+<pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
+</code></pre>
+<p>The documented behavior promises that normal scheduling resumes the day after the DST gap.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Expected execution</th>
+<th>Actual execution</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>March 26, 2023</td>
+<td>03:30</td>
+<td>03:30</td>
+</tr>
+<tr>
+<td>March 27, 2023</td>
+<td>02:30</td>
+<td>01:30 and 02:30</td>
+</tr>
+</tbody></table>
+</div>
+<p>The temporary DST correction contaminates the following recurrence.</p>
+<p id="finding-gap">The independent second pass also found that registering this job at 03:05 on the transition day skips the intended 03:30 execution entirely.</p>
+<p><strong>Recommendation:</strong> Calculate each recurrence from the original requested wall-clock time.</p>
+<h3 id="finding-4">4. <code>idle_seconds()</code> miscalculates elapsed time across DST</h3>
+<p><strong>Medium — lines 198–206</strong></p>
+<p>The implementation subtracts naive local datetimes.</p>
+<p>On March 26, 2023, in Berlin, the elapsed time between 00:30 and 03:30 is two hours because the clock moves forward.</p>
+<ul>
+<li>Expected <code>idle_seconds()</code> — 7,200</li>
+<li>Actual — 10,800</li>
+</ul>
+<p id="finding-order">Applications following the documented sleep optimization can wake an hour late. Clock rollback also produces incorrect job ordering.</p>
+<h3 id="finding-5">5. Rejected <code>.at()</code> updates change existing jobs</h3>
+<p><strong>Medium — lines 498–558</strong></p>
+<p>The independent second pass discovered this failure.</p>
+<pre><code class="language-python">job = schedule.every().day.at(&quot;12:00&quot;, &quot;UTC&quot;).do(task)
+
+try:
+    job.at(&quot;25:00&quot;, &quot;America/New_York&quot;)
+except schedule.ScheduleValueError:
+    pass
+</code></pre>
+<p>The invalid time raises an exception, but the timezone has already changed.</p>
+<p>In the reproduced scenario, the existing noon UTC execution rescheduled itself for 17:00 UTC that same day instead of noon the following day.</p>
+<p><strong>Recommendation:</strong> Validate both arguments before committing either change.</p>
+<h3 id="finding-6">6. Rejected <code>.until()</code> updates cancel existing jobs</h3>
+<p><strong>Medium — lines 605–641</strong></p>
+<p>At noon:</p>
+<pre><code class="language-python">job = schedule.every().minute.until(&quot;12:30&quot;).do(task)
+
+try:
+    job.until(&quot;11:59&quot;)
+except schedule.ScheduleValueError:
+    pass
+</code></pre>
+<p>Although the second call raises an exception, it overwrites the original deadline. At 12:01, the scheduler removes the job without executing it.</p>
+<p><strong>Recommendation:</strong> Validate the proposed deadline before assigning <code>cancel_after</code>.</p>
+<h3 id="finding-7">7. Jobs remain registered beyond their possible deadline</h3>
+<p><strong>Medium — lines 657–663</strong></p>
+<p>At noon:</p>
+<pre><code class="language-python">schedule.every().day.until(&quot;12:01&quot;).do(task)
+</code></pre>
+<p>The scheduler reports tomorrow at noon as the next execution and returns 86,400 idle seconds.</p>
+<p>The job cannot execute before its deadline. This contradicts the <code>.until()</code> contract at lines 582–585, which specifies cancellation whenever the calculated next run exceeds the deadline.</p>
+<p><strong>Recommendation:</strong> Apply deadline validation during initial registration as well as rescheduling.</p>
+<h3 id="finding-8">8. Self-referencing job arguments break cancellation</h3>
+<p><strong>Medium — lines 157–158, 296–297</strong></p>
+<pre><code class="language-python">scheduler = schedule.Scheduler()
+job = scheduler.every().second
+job.do(lambda job: schedule.CancelJob, job=job)
+
+scheduler.run_all()
+</code></pre>
+<p>This raises <code>RecursionError</code> and leaves the job registered.</p>
+<p>Cancellation eagerly converts the job to a string for debug logging. Its keyword arguments contain the job itself, causing recursive representation. Passing the handle positionally succeeds.</p>
+<p><strong>Recommendation:</strong> Make job formatting recursion-safe and defer debug formatting.</p>
+<h3 id="finding-9">9. <code>run_all()</code> sleeps after the final job</h3>
+<p><strong>Low — lines 118–120</strong></p>
+<pre><code class="language-python">schedule.every().day.do(task)
+schedule.run_all(delay_seconds=10)
+</code></pre>
+<p>Even with one job, the method sleeps for ten seconds after execution. Two jobs produce two sleep calls.</p>
+<p>The documented delay applies between jobs, so the expected number of sleeps is <code>max(0, job_count - 1)</code>.</p>
+<h2>Review hierarchy and coverage</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Branch</th>
+<th>Invariant</th>
+<th>Scenarios checked</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>1. Job configuration</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>1.1 Intervals</td>
+<td>Scheduling must advance</td>
+<td>Zero, negative, randomized bounds</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td>1.2 Time parsing</td>
+<td>Accepted formats map to correct fields</td>
+<td>Daily, hourly, minute formats</td>
+<td>Passed</td>
+</tr>
+<tr>
+<td>1.3 Decorators</td>
+<td>Arguments reach callbacks correctly</td>
+<td>Positional and keyword forwarding</td>
+<td>Passed</td>
+</tr>
+<tr>
+<td>1.4 Failed updates</td>
+<td>Rejected changes preserve existing state</td>
+<td>Invalid time and past deadline</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td><strong>2. Calendar and recurrence</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2.1 Ordinary recurrence</td>
+<td>Next execution follows configured frequency</td>
+<td>Fixed and randomized intervals</td>
+<td>Passed</td>
+</tr>
+<tr>
+<td>2.2 Spring DST</td>
+<td>Daily jobs recover their original time</td>
+<td>Missing hour and following day</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td>2.3 Autumn DST</td>
+<td>Daily jobs execute once</td>
+<td>Repeated hour and delayed polling</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td>2.4 Execution ordering</td>
+<td>Earliest actual instant wins</td>
+<td>UTC jobs across local rollback</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td><strong>3. Scheduler management</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3.1 Registry and tags</td>
+<td>Filtering and clearing preserve unrelated jobs</td>
+<td>Tagged and untagged jobs</td>
+<td>Passed</td>
+</tr>
+<tr>
+<td>3.2 Dispatch</td>
+<td>Delays occur between executions</td>
+<td>Single and multiple jobs</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td>3.3 Idle calculation</td>
+<td>Wait duration equals elapsed time</td>
+<td>Ordinary and DST boundaries</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td><strong>4. Execution lifecycle</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>4.1 Deadlines</td>
+<td>Jobs cannot execute after expiry</td>
+<td>Exact deadline and overdue execution</td>
+<td>Passed</td>
+</tr>
+<tr>
+<td>4.2 Initial registration</td>
+<td>Impossible future runs are discarded</td>
+<td>Deadline before first run</td>
+<td>Failed</td>
+</tr>
+<tr>
+<td>4.3 Cancellation</td>
+<td>Returning <code>CancelJob</code> removes the job</td>
+<td>Ordinary and self-referencing arguments</td>
+<td>Failed</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Independent second-pass observations</h2>
+<p id="finding-example">The independent reviewer also identified a documentation inconsistency in <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L32">docs/examples.rst:32–34</a>. Starting at 02:00, <code>every(5).hours.at(&quot;20:30&quot;)</code> produces 07:20:30, while the example promises 06:20:30. Existing recurrence tests favor the implementation.</p>
+<p>Two additional behaviors warrant clarification before classifying them as defects:</p>
+<ul>
+<li id="finding-batch">A callback can cancel another job that still executes later in the same dispatch pass.</li>
+<li id="finding-reuse">Calling <code>.do()</code> twice on the same job object creates duplicate registrations sharing the latest callback.</li>
+</ul>
+<h2>Verification</h2>
+<ul>
+<li><strong>Existing test suite:</strong> 81 passed, 0 failed.</li>
+<li><strong>Additional checks:</strong> Frozen-clock probes, real <code>pytz</code> conversions, controlled random intervals, timeout-protected execution, and mocked sleep.</li>
+<li><strong>Checkout:</strong> Unmodified.</li>
+<li><strong>Scope:</strong> Current source, documentation, and tests only.</li>
+</ul>
+<p>I recommend prioritizing the scheduling hang and DST duplicate-execution defects. They can disrupt unrelated jobs or repeatedly trigger callbacks with real-world side effects.</p>
+<p><a href="./">View the complete validated Tracer investigation report</a></p>
+</main></body></html>
