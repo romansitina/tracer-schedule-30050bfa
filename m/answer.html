@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď M · medium · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+.related{display:none}
+:target .related{display:block;color:#554220;margin-top:8px;font-size:13px;font-weight:500;line-height:1.55}
+.related a{display:inline-block;padding:6px;color:#045950;font-weight:700}
+@media(max-width:600px){
+  .scroll:has([id^="finding-"]) table,.scroll:has([id^="finding-"]) tbody{display:block}
+  .scroll:has([id^="finding-"]) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .scroll:has([id^="finding-"]) tbody tr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;border-bottom:1px solid #d5e0dc;padding:10px 6px}
+  .scroll:has([id^="finding-"]) tr:target{background:#ffefb7}
+  .scroll:has([id^="finding-"]) tbody td{border:0;padding:0;min-width:0;overflow-wrap:anywhere;font-size:13px}
+  .scroll:has([id^="finding-"]) tbody td:first-child{font-weight:730}
+  .scroll:has([id^="finding-"]) tbody td:last-child{flex-basis:100%;font-size:15px}
+}
+
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa M</a><a href="./#review">Posudek M</a></span></nav>
+<main><p class="label" lang="cs">Odpověď M · medium</p>
+<h1>Code review — dbader/schedule</h1>
+<p><strong>All 81 existing tests passed</strong>, but focused regression probes uncovered significant scheduling defects, including infinite loops and duplicate job execution.</p>
+<p>The review included parallel branch investigations, an independent coverage audit, and a second verification pass. The checkout remains unchanged.</p>
+<p><a href="../#soubor-m">Review checklist and evidence</a> · <a href="./">Validated investigation trace</a></p>
+<h2>High-priority findings</h2>
+<p>All source line references below refer to <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py">schedule/__init__.py</a>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-1">
+<td>F8</td>
+<td>729–734</td>
+<td><strong>Nonpositive intervals can hang scheduling.</strong> <code>every(0).seconds.do(job)</code> loops indefinitely. Negative intervals move backward, and randomized ranges containing zero can stall rescheduling.</td>
+</tr>
+<tr id="finding-2">
+<td>F5</td>
+<td>672, 742–748</td>
+<td><strong>DST fallback can cause repeated early execution.</strong> A Berlin host scheduling a daily <code>01:30 UTC</code> job executes it repeatedly during the first occurrence of local 02:30, an hour early.</td>
+</tr>
+<tr id="finding-3">
+<td>F10</td>
+<td>726–738, 769–816</td>
+<td><strong>Spring DST adjustment corrupts subsequent runs.</strong> A Berlin daily 02:30 job correctly moves to 03:30 during the gap, then schedules the following day at 01:30, producing an extra execution.</td>
+</tr>
+<tr id="finding-4">
+<td>F11</td>
+<td>726–734, 765–769</td>
+<td><strong>A daily job can execute twice during DST fallback.</strong> Delayed polling during Berlin&#39;s repeated hour schedules another execution on the same day, contradicting the documented once-only behavior.</td>
+</tr>
+</tbody></table>
+</div>
+<p>The nonpositive interval bug can block the entire scheduler. The DST defects are particularly consequential for callbacks with irreversible side effects.</p>
+<h2>Medium-priority findings</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-5">
+<td>F14</td>
+<td>655–663, 909–911</td>
+<td>Reusing one <code>@repeat</code> decorator for two functions overwrites the first callback and executes the second twice. Both registrations reference the same mutable <code>Job</code>.</td>
+</tr>
+<tr id="finding-6">
+<td>F7</td>
+<td>605–641</td>
+<td>A rejected <code>.until()</code> update corrupts the existing deadline. A past deadline can silently cancel the job, while an incompatible timezone-aware deadline can break subsequent dispatches.</td>
+</tr>
+<tr id="finding-7">
+<td>F12</td>
+<td>498–516</td>
+<td>An invalid <code>.at()</code> call changes the timezone before validating the time. Catching the exception leaves the builder configured with an unintended timezone.</td>
+</tr>
+<tr id="finding-8">
+<td>F16</td>
+<td>392–397, 721–731</td>
+<td>Randomized weekday scheduling can exceed its maximum interval. A Tuesday job configured with <code>.to(2)</code> was rescheduled <strong>20 days and one hour</strong> after delayed execution.</td>
+</tr>
+<tr id="finding-9">
+<td>F6</td>
+<td>583–586, 657–663</td>
+<td>Jobs whose first execution exceeds their deadline remain registered until that execution becomes due, contrary to the documented cancellation behavior.</td>
+</tr>
+<tr id="finding-10">
+<td>F4</td>
+<td>157–160, 264–276</td>
+<td>Cancellation eagerly formats the job for logging. An argument whose <code>__repr__</code> raises can prevent cancellation, even when the callback returns <code>CancelJob</code>.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Lower-priority findings</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Lines</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody><tr id="finding-11">
+<td>F3</td>
+<td>118–120</td>
+<td><code>run_all(delay_seconds=10)</code> sleeps after the final job, including when there is only one job. The documented delay applies between jobs.</td>
+</tr>
+<tr id="finding-12">
+<td>F15</td>
+<td>320</td>
+<td><code>repr(schedule.every())</code> raises <code>TypeError</code> because it slices an unset unit. Existing tests explicitly expect partially configured jobs to support representation.</td>
+</tr>
+<tr id="finding-13">
+<td>F9</td>
+<td>709–712</td>
+<td><code>every(5).to(4)</code> raises the appropriate exception with the reversed explanation that <code>latest</code> is greater than <code>interval</code>.</td>
+</tr>
+<tr id="finding-14">
+<td>F13</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L32-L34">examples.rst:32–34</a></td>
+<td>The five-hour example promises 06:20:30 when scheduled at 02:00. Actual execution is 07:20:30. Existing interval tests support treating this as a documentation defect.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Unresolved API behavior</h2>
+<p>These additional observations were reproduced, but the intended contract is insufficiently explicit to classify them conclusively.</p>
+<ul>
+<li id="finding-tag"><strong>F1 — <code>None</code> tags.</strong> <code>.tag(None)</code> is accepted, yet <code>get_jobs(None)</code> returns every job and <code>clear(None)</code> removes every job.</li>
+<li id="finding-batch"><strong>F2 — Cancellation during dispatch.</strong> When one callback cancels another pending callback, the canceled callback still executes in the current <code>run_pending()</code> or <code>run_all()</code> batch.</li>
+<li id="finding-subhour"><strong>Subhourly DST behavior.</strong> A timezone-aware minutely job skips the repeated hour during fallback. The documentation does not clearly establish whether those minutes should repeat.</li>
+</ul>
+<p id="finding-newline">The review also recorded acceptance of trailing newlines in time strings. I excluded this from the defect list because the probes demonstrated no incorrect scheduling result.</p>
+<h2>Recommended fix order</h2>
+<ol>
+<li>Reject nonpositive intervals before calculating the next execution.</li>
+<li>Preserve unambiguous execution instants across DST transitions.</li>
+<li>Validate configuration changes before mutating job state.</li>
+<li>Prevent duplicate registration of shared mutable jobs.</li>
+<li>Add regression tests for randomized weekdays, cancellation, and deadline boundaries.</li>
+</ol>
+<p>The complete <a href="../#soubor-m">REVIEW.md</a> records the checklist, branch invariants, reproduction scenarios, independent audit, verification results, and remaining coverage limitations. All 16 numbered findings are accounted for above.</p>
+</main></body></html>
