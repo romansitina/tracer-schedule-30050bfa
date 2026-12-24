@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď L · medium · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+.related{display:none}
+:target .related{display:block;color:#554220;margin-top:8px;font-size:13px;font-weight:500;line-height:1.55}
+.related a{display:inline-block;padding:6px;color:#045950;font-weight:700}
+@media(max-width:600px){
+  .scroll:has([id^="finding-"]) table,.scroll:has([id^="finding-"]) tbody{display:block}
+  .scroll:has([id^="finding-"]) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .scroll:has([id^="finding-"]) tbody tr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;border-bottom:1px solid #d5e0dc;padding:10px 6px}
+  .scroll:has([id^="finding-"]) tr:target{background:#ffefb7}
+  .scroll:has([id^="finding-"]) tbody td{border:0;padding:0;min-width:0;overflow-wrap:anywhere;font-size:13px}
+  .scroll:has([id^="finding-"]) tbody td:first-child{font-weight:730}
+  .scroll:has([id^="finding-"]) tbody td:last-child{flex-basis:100%;font-size:15px}
+}
+
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa L</a><a href="./#review">Posudek L</a></span></nav>
+<main><p class="label" lang="cs">Odpověď L · medium</p>
+<h1>Code review</h1>
+<p>Reviewed <code>dbader/schedule</code> at commit <code>82a43db</code>. All <strong>81 existing tests passed</strong>, but additional targeted tests exposed several functional defects.</p>
+<h3>High severity</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Location</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody><tr id="finding-1">
+<td>Nonpositive intervals hang scheduling</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L709">Lines 709–734</a></td>
+<td><code>every(0).seconds.do(print)</code> loops indefinitely. Randomized intervals containing zero can also freeze the scheduler during execution.</td>
+</tr>
+<tr id="finding-2">
+<td>Duplicate execution during daylight-saving fallback</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L667">Lines 667–672</a>, <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L742">742–748</a></td>
+<td>A daily UTC job ran three times in three consecutive polls, 55 minutes before its intended execution.</td>
+</tr>
+</tbody></table>
+</div>
+<h3>Medium severity</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Location</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody><tr id="finding-3">
+<td>Spring DST transition shifts subsequent runs</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L726">Lines 726–738</a></td>
+<td>A Berlin 02:30 job runs at 03:30 during the clock change, then incorrectly schedules 01:30 the following day.</td>
+</tr>
+<tr id="finding-4">
+<td>Incorrect <code>idle_seconds</code> across DST</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L198">Lines 198–206</a></td>
+<td>The documented sleep loop can wake an hour late.</td>
+</tr>
+<tr id="finding-5">
+<td>Rejected configuration changes persist</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L498">Lines 498–558</a>, <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L605">605–642</a></td>
+<td>Invalid deadlines can silently cancel existing jobs or cause subsequent execution to raise <code>TypeError</code>. Invalid times can retain an unintended timezone.</td>
+</tr>
+<tr id="finding-6">
+<td>Cancellation raises <code>RecursionError</code></td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L156">Lines 156–160</a>, <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L296">296–297</a></td>
+<td>Passing a job its own handle by keyword prevents direct cancellation and <code>CancelJob</code> cancellation, leaving it queued.</td>
+</tr>
+<tr id="finding-7">
+<td>Expired jobs remain scheduled</td>
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655">Lines 655–664</a></td>
+<td>A weekly job with a one-second deadline still reports nearly seven days of idle time after expiration.</td>
+</tr>
+</tbody></table>
+</div>
+<h3>Additional findings</h3>
+<ul>
+<li id="finding-wait"><code>run_all()</code> sleeps after the final callback despite documenting delays between jobs.</li>
+<li id="finding-batch">Jobs canceled during an active dispatch can still execute in that dispatch.</li>
+<li id="finding-reuse">Reusing a <code>repeat()</code> decorator can overwrite the original callback and register the replacement twice.</li>
+<li id="finding-tag"><code>None</code> is accepted as a tag, but <code>clear(None)</code> removes every job.</li>
+<li id="finding-example">The five-hour scheduling example disagrees with actual behavior.</li>
+</ul>
+<p>The last four cases include API ambiguities or documentation discrepancies, detailed separately in the review.</p>
+<h2>Deliverables</h2>
+<ul>
+<li><a href="../#soubor">REVIEW.md</a> — completed hierarchical checklist, test scenarios, evidence, independent coverage audit, second-pass results and open items.</li>
+<li><a href="./">Tracer report</a> — validated investigation record.</li>
+</ul>
+<p>Three parallel reviewers checked separate branches, followed by an independent coverage reviewer and targeted retesting. The checkout remains unchanged.</p>
+<p><strong>Recommendation:</strong> Prioritize nonpositive interval validation and timezone-aware execution comparisons. Both defects can disrupt unrelated scheduled work.</p>
+</main></body></html>
