@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odpověď O · medium · Tracer</title>
+<style>
+:root { color:#162e33; background:#f6f8f6; -webkit-text-size-adjust:100%; font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+* { box-sizing:border-box }
+body { max-width:900px; margin:auto; padding:14px 24px 60px }
+a { color:#006e62; text-underline-offset:3px }
+a:focus-visible { outline:3px solid #ce8c21; outline-offset:3px }
+nav,nav span { display:flex; align-items:center; gap:18px }
+nav { flex-wrap:wrap; justify-content:space-between; font-weight:600; font-size:15px; padding-bottom:10px; row-gap:0 }
+nav a { display:inline-flex; align-items:center; min-height:42px }
+main { background:white; border:1px solid #d5e0dc; border-radius:16px; padding:clamp(16px,4vw,36px); overflow-wrap:anywhere }
+p { margin:12px 0 }
+.label { color:#07695e; font-size:15px; font-weight:650; margin:0 }
+h1,h2,h3 { line-height:1.24; letter-spacing:-.02em }
+h1 { font-size:clamp(25px,4vw,34px); margin-top:8px }
+h2 { font-size:23px; margin-top:30px }
+h3 { font-size:20px; margin-top:26px }
+hr { border:none; border-top:1px solid #d5e0dc; margin:25px 0 }
+code { font:.91em ui-monospace,SFMono-Regular,Consolas,monospace; background:#edf5f2; padding:1px 3px; border-radius:4px }
+pre { padding:16px; background:#153537; color:#f5fbf9; border-radius:9px; font-size:15px; line-height:1.4 }
+pre code { color:inherit; background:none; padding:0; white-space:pre }
+pre,.scroll { max-width:100%; overflow-x:auto }
+table { width:100%; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums }
+th,td { border-bottom:1px solid #dde7e3; vertical-align:top; padding:9px 7px; overflow-wrap:normal }
+th:not([align]),td:not([align]) { text-align:left }
+th { background:#e8f6f1 }
+li { margin:5px 0 }
+ul,ol { padding-left:22px }
+@media(max-width:600px) {
+  body { padding:6px 10px 24px }
+  main { padding:16px 14px }
+  nav { padding:0 6px 6px; font-size:14px }
+  nav span { gap:12px }
+  pre { font-size:14px; padding:12px }
+  table { font-size:14px }
+  th,td { padding:7px 4px }
+  h2 { font-size:21px }
+}
+[id^="finding-"]{scroll-margin-block-start:5rem}
+:is(h1,h2,h3,h4,p,li):target{background:#ffefb7;border-radius:4px;box-shadow:0 0 0 5px #ffefb7}
+tr:target>td{background:#ffefb7}
+.related{display:none}
+:target .related{display:block;color:#554220;margin-top:8px;font-size:13px;font-weight:500;line-height:1.55}
+.related a{display:inline-block;padding:6px;color:#045950;font-weight:700}
+@media(max-width:600px){
+  .scroll:has([id^="finding-"]) table,.scroll:has([id^="finding-"]) tbody{display:block}
+  .scroll:has([id^="finding-"]) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .scroll:has([id^="finding-"]) tbody tr{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;border-bottom:1px solid #d5e0dc;padding:10px 6px}
+  .scroll:has([id^="finding-"]) tr:target{background:#ffefb7}
+  .scroll:has([id^="finding-"]) tbody td{border:0;padding:0;min-width:0;overflow-wrap:anywhere;font-size:13px}
+  .scroll:has([id^="finding-"]) tbody td:first-child{font-weight:730}
+  .scroll:has([id^="finding-"]) tbody td:last-child{flex-basis:100%;font-size:15px}
+}
+
+@media(max-width:440px){nav{column-gap:8px}nav span{gap:9px}nav a{font-size:13px}}
+</style></head>
+<body><nav lang="cs"><a href="../">← Srovnání</a><span><a href="../#matice">Tabulka</a><a href="./">Mapa O</a><a href="./#review">Posudek O</a></span></nav>
+<main><p class="label" lang="cs">Odpověď O · medium</p>
+<h1>Code review — dbader/schedule</h1>
+<p><strong>Verdict: Request changes.</strong> I found seven functional bugs and two documentation errors in commit <code>82a43db</code>.</p>
+<p>The existing test suite passed all 81 tests with <code>pytz</code> installed. Additional targeted tests reproduced the issues below.</p>
+<h2>High severity</h2>
+<h3 id="finding-1">1. Zero or negative intervals hang the scheduler</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L729">schedule/__init__.py:729–734</a></p>
+<pre><code class="language-python">schedule.every(0).seconds.do(print)
+</code></pre>
+<p>The scheduling loop repeatedly adds a zero-length period, so <code>next_run</code> never advances beyond <code>now</code>. Negative intervals move it backwards.</p>
+<p>This can block the application during job registration.</p>
+<p><strong>Fix:</strong> Reject nonpositive intervals with <code>IntervalError</code> before calculating the next execution.</p>
+<h3 id="finding-2">2. Daylight-saving fallback can execute a job repeatedly</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L740">schedule/__init__.py:740–748</a> and <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L672">line 672</a></p>
+<p>Converting timezone-aware execution times into naive local datetimes loses the distinction between repeated hours.</p>
+<p>I reproduced this during Berlin&#39;s October 29, 2023 clock change.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Measurement</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Current UTC time</td>
+<td>00:45</td>
+</tr>
+<tr>
+<td>Scheduled UTC time</td>
+<td>01:30</td>
+</tr>
+<tr>
+<td>Expected idle time</td>
+<td>2,700 seconds</td>
+</tr>
+<tr id="finding-dst-wait">
+<td>Actual idle time</td>
+<td>−900 seconds</td>
+</tr>
+</tbody></table>
+</div>
+<p>Two consecutive <code>run_pending()</code> calls executed the same daily job twice, before its scheduled time.</p>
+<p><strong>Fix:</strong> Preserve an unambiguous UTC execution timestamp internally for comparisons, ordering and idle-time calculations.</p>
+<h2>Medium severity</h2>
+<h3 id="finding-3">3. Spring daylight-saving transition schedules the following day incorrectly</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L726">schedule/__init__.py:726–738</a></p>
+<pre><code class="language-python">schedule.every().day.at(&quot;02:30&quot;, &quot;Europe/Berlin&quot;).do(job)
+</code></pre>
+<p>The scheduler correctly handles the missing hour on March 26, 2023, but rescheduling immediately after execution produces the wrong time.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Expected</th>
+<th>Actual</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>March 26</td>
+<td>03:30</td>
+<td>03:30</td>
+</tr>
+<tr>
+<td>March 27</td>
+<td>02:30</td>
+<td>01:30</td>
+</tr>
+</tbody></table>
+</div>
+<p id="finding-spring-test">The existing <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/test_schedule.py#L647">DST test</a> misses this because it advances the clock to the following day before calling <code>job.run()</code>.</p>
+<p><strong>Fix:</strong> Reapply the configured wall-clock time after advancing to the next calendar date.</p>
+<h3 id="finding-4">4. Cancelled jobs can still execute</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L99">schedule/__init__.py:99–101</a> and <a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118">lines 118–120</a></p>
+<pre><code class="language-python">schedule.every().second.do(schedule.clear, &quot;stop&quot;)
+schedule.every(2).seconds.do(print, &quot;Unexpected&quot;).tag(&quot;stop&quot;)
+
+schedule.run_all()
+</code></pre>
+<p>Despite the first job cancelling the second, <code>&quot;Unexpected&quot;</code> is printed.</p>
+<p>Both <code>run_all()</code> and <code>run_pending()</code> iterate over snapshots that retain cancelled jobs.</p>
+<p><strong>Fix:</strong> Check whether each job remains registered immediately before execution.</p>
+<h3 id="finding-5">5. Reusing a job configuration silently replaces callbacks</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L655">schedule/__init__.py:655–664</a></p>
+<pre><code class="language-python">rule = schedule.every().minute
+rule.do(print, &quot;A&quot;)
+rule.do(print, &quot;B&quot;)
+
+schedule.run_all()
+</code></pre>
+<p>Expected output:</p>
+<pre><code class="language-text">A
+B
+</code></pre>
+<p>Actual output:</p>
+<pre><code class="language-text">B
+B
+</code></pre>
+<p>Both registrations reference the same mutable <code>Job</code> object.</p>
+<p><strong>Fix:</strong> Create independent registrations or explicitly reject repeated <code>.do()</code> calls on an already registered job.</p>
+<h3 id="finding-6">6. Jobs with impossible deadlines remain scheduled</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L657">schedule/__init__.py:657–664</a></p>
+<pre><code class="language-python">schedule.every().day.until(datetime.timedelta(minutes=1)).do(job)
+</code></pre>
+<p>The first execution is already beyond the deadline, yet the job remains registered.</p>
+<p>After the deadline passed, I confirmed that <code>get_jobs()</code> still returned the job and <code>idle_seconds()</code> reported nearly 24 hours.</p>
+<p>This contradicts the cancellation behavior documented in <code>.until()</code>.</p>
+<p><strong>Fix:</strong> Check the initial calculated execution against <code>cancel_after</code> before registration.</p>
+<h2>Low severity</h2>
+<h3 id="finding-7">7. <code>run_all()</code> sleeps after the final job</h3>
+<p><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/schedule/__init__.py#L118">schedule/__init__.py:118–120</a></p>
+<pre><code class="language-python">schedule.every().day.do(job)
+schedule.run_all(delay_seconds=10)
+</code></pre>
+<p>Even with one job, the scheduler waits ten seconds before returning. The documented behavior specifies a delay <strong>between</strong> jobs.</p>
+<p><strong>Fix:</strong> Sleep only when another job remains.</p>
+<h2>Documentation errors</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Location</th>
+<th>Problem</th>
+</tr>
+</thead>
+<tbody><tr id="finding-zone-doc">
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/README.rst#L27">README.rst:27–44</a></td>
+<td>The quickstart installs <code>schedule</code> without its optional timezone dependency, then uses a timezone. This raises <code>ModuleNotFoundError</code> without <code>pytz</code>. Use <code>pip install &quot;schedule[timezone]&quot;</code>.</td>
+</tr>
+<tr id="finding-example">
+<td><a href="https://github.com/dbader/schedule/blob/82a43db1b938d8fdf60103bd41f329e06c8d3651/docs/examples.rst#L33">docs/examples.rst:33–34</a></td>
+<td>The five-hour scheduling example predicts 06:20:30 when starting at 02:00. The implementation produces 07:20:30.</td>
+</tr>
+</tbody></table>
+</div>
+<h2>Verification</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unit tests with <code>pytz</code></td>
+<td>81 passed</td>
+</tr>
+<tr>
+<td>Unit tests without <code>pytz</code></td>
+<td>40 passed, 41 skipped</td>
+</tr>
+<tr>
+<td>Additional functional reproductions</td>
+<td>All seven runtime findings confirmed</td>
+</tr>
+<tr>
+<td>Checkout modifications</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Tracer validation</td>
+<td>Passed</td>
+</tr>
+</tbody></table>
+</div>
+<p>The highest priorities are preventing indefinite scheduling loops and duplicate execution during daylight-saving fallback. Both can disrupt running applications without producing an exception.</p>
+<p><a href="./">View the complete Tracer investigation report</a></p>
+</main></body></html>
